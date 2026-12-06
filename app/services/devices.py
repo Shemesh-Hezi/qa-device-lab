@@ -1,0 +1,162 @@
+"""FR-1 Device catalog: create, edit, list, status changes."""
+from sqlalchemy import exists, func, or_, select
+from sqlalchemy import update as sql_update
+from sqlalchemy.orm import Session
+
+from app.clock import utcnow
+from app.errors import Conflict, NotFound
+from app.models import Booking, Checkout, Device, DeviceStatus
+from app.schemas.devices import DeviceCreate, DeviceOut, DeviceUpdate, StatusChange
+
+# Allowed manual status changes (check-out / return are separate flows)
+_TRANSITIONS = {
+    DeviceStatus.AVAILABLE: {DeviceStatus.BROKEN, DeviceStatus.RETIRED},
+    DeviceStatus.BROKEN: {DeviceStatus.AVAILABLE, DeviceStatus.RETIRED},
+    DeviceStatus.CHECKED_OUT: set(),      # must be returned first
+    DeviceStatus.RETIRED: set(),          # final
+}
+
+SORTS = {
+    "name": func.lower(Device.name).asc(), "-name": func.lower(Device.name).desc(),
+    "created_at": Device.created_at.asc(), "-created_at": Device.created_at.desc(),
+    "os_version": Device.os_version.asc(), "-os_version": Device.os_version.desc(),
+    "status": Device.status.asc(),
+}
+
+
+def get(db: Session, device_id: int) -> Device:
+    device = db.get(Device, device_id)
+    if device is None:
+        raise NotFound(f"Device {device_id} not found")
+    return device
+
+
+def open_checkout(db: Session, device_id: int) -> Checkout | None:
+    return db.scalar(select(Checkout).where(Checkout.device_id == device_id,
+                                            Checkout.returned_at.is_(None)))
+
+
+def active_booking(db: Session, device_id: int) -> Booking | None:
+    """The booking whose time slot is running right now, if any."""
+    now = utcnow()
+    return db.scalar(select(Booking).where(
+        Booking.device_id == device_id, Booking.status == "active",
+        Booking.start_at <= now, Booking.end_at > now))
+
+
+def next_booking(db: Session, device_id: int) -> Booking | None:
+    """The next active booking that hasn't started yet."""
+    return db.scalar(select(Booking).where(
+        Booking.device_id == device_id, Booking.status == "active", Booking.start_at > utcnow())
+        .order_by(Booking.start_at).limit(1))
+
+
+def _booked_now():
+    """SQL condition: the device has a booking running right now."""
+    now = utcnow()
+    return exists().where(Booking.device_id == Device.id, Booking.status == "active",
+                          Booking.start_at <= now, Booking.end_at > now)
+
+
+def to_out(db: Session, device: Device) -> DeviceOut:
+    """Build the API view of a device.
+
+    "booked" is a computed status: the DB says available, but a booking slot is
+    running now. It starts and ends on its own with the clock, so no background
+    job is needed to flip it.
+    """
+    out = DeviceOut.model_validate(device, from_attributes=True)
+    loan = open_checkout(db, device.id)
+    if loan:
+        out.holder, out.due_at, out.is_overdue = loan.user.username, loan.due_at, loan.is_overdue(utcnow())
+    elif device.status == DeviceStatus.AVAILABLE and (booking := active_booking(db, device.id)):
+        out.status = "booked"
+        out.booked_by, out.booked_until, out.booking_id = booking.user.username, booking.end_at, booking.id
+    if device.status not in (DeviceStatus.BROKEN, DeviceStatus.RETIRED) and (upcoming := next_booking(db, device.id)):
+        out.next_booking_by, out.next_booking_at = upcoming.user.username, upcoming.start_at
+    return out
+
+
+def _check_serial_free(db: Session, serial: str, exclude_id: int | None = None) -> None:   # BR-8
+    q = select(Device.id).where(Device.serial_number == serial)
+    if exclude_id:
+        q = q.where(Device.id != exclude_id)
+    if db.scalar(q):
+        raise Conflict(f"Serial number {serial} already exists", code="DUPLICATE_SERIAL", rule="BR-8")
+
+
+def create(db: Session, data: DeviceCreate) -> Device:
+    _check_serial_free(db, data.serial_number)
+    device = Device(**data.model_dump())
+    db.add(device)
+    db.commit()
+    return device
+
+
+def update(db: Session, device_id: int, data: DeviceUpdate) -> Device:
+    device = get(db, device_id)
+    if device.status == DeviceStatus.RETIRED:
+        raise Conflict("Retired devices can't be edited", code="DEVICE_RETIRED")
+    changes = data.model_dump(exclude_unset=True)
+    if "serial_number" in changes:
+        _check_serial_free(db, changes["serial_number"], exclude_id=device.id)
+    for field, value in changes.items():
+        setattr(device, field, value)
+    db.commit()
+    return device
+
+
+def change_status(db: Session, device_id: int, data: StatusChange) -> Device:
+    device = get(db, device_id)
+    current, target = DeviceStatus(device.status), DeviceStatus(data.status)
+    if target not in _TRANSITIONS[current]:
+        hint = " Return it first." if current == DeviceStatus.CHECKED_OUT else ""
+        raise Conflict(f"Can't change status from {current} to {target}.{hint}",
+                       code="INVALID_STATUS_TRANSITION",
+                       details={"from": current, "to": target})
+    device.status = target
+    if target in (DeviceStatus.BROKEN, DeviceStatus.RETIRED):
+        # BR-4: an unusable device can't keep bookings; free the running and future slots
+        db.execute(sql_update(Booking)
+                   .where(Booking.device_id == device.id, Booking.status == "active", Booking.end_at > utcnow())
+                   .values(status="cancelled"))
+    if data.note:
+        device.notes = data.note
+    db.commit()
+    return device
+
+
+def search(db: Session, *, status: str | None = None, platform: str | None = None,
+           q: str | None = None, include_retired: bool = False,
+           page: int = 1, page_size: int = 20, sort: str = "name") -> tuple[list[Device], int]:
+    query = select(Device)
+    if status == "booked":
+        query = query.where(Device.status == DeviceStatus.AVAILABLE, _booked_now())
+    elif status == DeviceStatus.AVAILABLE:
+        query = query.where(Device.status == DeviceStatus.AVAILABLE, ~_booked_now())
+    elif status:
+        query = query.where(Device.status == status)
+    elif not include_retired:
+        query = query.where(Device.status != DeviceStatus.RETIRED)
+    if platform:
+        query = query.where(Device.platform == platform)
+    if q:
+        like = f"%{q.strip()}%"
+        query = query.where(or_(Device.name.ilike(like), Device.model.ilike(like),
+                                Device.serial_number.ilike(like), Device.os_version.ilike(like)))
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+    rows = db.scalars(query.order_by(SORTS[sort], Device.id)
+                      .offset((page - 1) * page_size).limit(page_size)).all()
+    return list(rows), total
+
+
+def counts(db: Session) -> dict[str, int]:
+    """Numbers for the summary cards on the devices page."""
+    by_status = dict(db.execute(select(Device.status, func.count()).group_by(Device.status)).all())
+    overdue = db.scalar(select(func.count()).select_from(Checkout).where(
+        Checkout.returned_at.is_(None), Checkout.due_at < utcnow()))
+    booked = db.scalar(select(func.count()).select_from(Device).where(
+        Device.status == DeviceStatus.AVAILABLE, _booked_now()))
+    result = {s.value: by_status.get(s.value, 0) for s in DeviceStatus}
+    result["available"] -= booked
+    return result | {"booked": booked, "overdue": overdue}

@@ -1,0 +1,43 @@
+{# Add / edit device modal. `d` is set when editing. #}
+<div class="modal-back" id="device-modal" data-testid="device-modal">
+  <form class="card modal" id="device-form" novalidate>
+    <h2>{{ 'Edit device' if d else 'New device' }}</h2>
+    <p class="sub">{{ 'Change the details of ' ~ d.name if d else 'Add a test device to the lab.' }}</p>
+    <div class="two">
+      <div class="form-row"><label for="f-name">Name *</label>
+        <input class="input" id="f-name" name="name" maxlength="100" value="{{ d.name if d }}" placeholder="iPhone 15 #3" data-testid="field-name"></div>
+      <div class="form-row"><label for="f-model">Model *</label>
+        <input class="input" id="f-model" name="model" maxlength="100" value="{{ d.model if d }}" placeholder="iPhone 15" data-testid="field-model"></div>
+      <div class="form-row"><label for="f-platform">Platform *</label>
+        <select id="f-platform" name="platform" data-testid="field-platform">
+          {% for p in ['iOS', 'Android'] %}<option {{ 'selected' if d and d.platform == p }}>{{ p }}</option>{% endfor %}
+        </select></div>
+      <div class="form-row"><label for="f-os">OS version *</label>
+        <input class="input" id="f-os" name="os_version" value="{{ d.os_version if d }}" placeholder="18.1" data-testid="field-os"></div>
+      <div class="form-row"><label for="f-serial">Serial number *</label>
+        <input class="input mono" id="f-serial" name="serial_number" maxlength="50" value="{{ d.serial_number if d }}" placeholder="IP15-0003" data-testid="field-serial"></div>
+      <div class="form-row"><label for="f-location">Location</label>
+        <input class="input" id="f-location" name="location" maxlength="100" value="{{ (d.location or '') if d }}" placeholder="Shelf A" data-testid="field-location"></div>
+    </div>
+    <div class="form-row"><label for="f-notes">Notes</label>
+      <textarea id="f-notes" name="notes" rows="2" maxlength="500" data-testid="field-notes">{{ (d.notes or '') if d }}</textarea></div>
+    <div class="form-actions">
+      <button class="btn btn-dark" data-testid="device-save">{{ 'Save changes' if d else 'Add device' }}</button>
+      <button type="button" class="btn" onclick="closeModal('device-modal')" data-testid="device-cancel">Cancel</button>
+    </div>
+  </form>
+</div>
+<script>
+document.getElementById("device-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const body = formJson(ev.target);
+  for (const k of ["location", "notes"]) if (!body[k]) body[k] = null;
+  {% if d %}
+  act("PATCH", "/devices/{{ d.id }}", body, "Device updated");
+  {% else %}
+  api("POST", "/devices", body)
+    .then(dev => { sessionStorage.setItem("flash", "Device added"); location.href = "/devices/" + dev.id + "/view"; })
+    .catch(showError);
+  {% endif %}
+});
+</script>

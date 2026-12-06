@@ -1,0 +1,16 @@
+# Render Blueprint: the live demo app.
+# Auto-deploy is OFF: Render deploys only when you press "Manual Deploy" in the dashboard.
+services:
+  - type: web
+    name: qa-device-lab
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: APP_ENV
+        value: demo

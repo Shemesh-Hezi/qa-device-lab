@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import phone_icon, status_badge, when %}
+{% set active = 'my' %}
+{% block title %}My Devices{% endblock %}
+{% block body %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>My Devices</h1>
+      <p class="sub">What you're holding now and what you've booked</p>
+    </div>
+    <span class="pill-count" data-testid="hold-count">Holding <b>{{ loans | length }}</b> of {{ max_hold }}</span>
+  </div>
+
+  <div class="section-label">Checked out to me <span class="n">{{ loans | length }}</span></div>
+  <div class="card">
+    <table class="table" data-testid="my-loans-table">
+      <thead><tr><th>Device</th><th>Checked out</th><th>Due back</th><th></th></tr></thead>
+      <tbody>
+      {% for c in loans %}
+        <tr data-testid="my-loan-row" data-device-id="{{ c.device_id }}">
+          <td><a class="dev" href="/devices/{{ c.device_id }}/view"><span class="dev-icon">{{ phone_icon(16) }}</span><span class="dev-name">{{ c.device_name }}</span></a></td>
+          <td>{{ when(c.checked_out_at) }}</td>
+          <td>{{ when(c.due_at) }}{% if c.is_overdue %} <span class="badge b-overdue" data-testid="overdue-badge">Overdue</span>{% endif %}</td>
+          <td style="text-align:right"><button class="btn btn-sm" onclick="act('POST', '/devices/{{ c.device_id }}/return', {condition: 'ok'}, 'Device returned')" data-testid="quick-return">Return</button></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="empty" data-testid="no-loans">You're not holding any devices. <a href="/?status=available" style="color:var(--accent)">Find one</a></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section-label">My upcoming bookings <span class="n">{{ bookings | length }}</span></div>
+  <div class="card">
+    <table class="table" data-testid="my-bookings-table">
+      <thead><tr><th>Device</th><th>From</th><th>To</th><th></th></tr></thead>
+      <tbody>
+      {% for b in bookings %}
+        <tr data-testid="my-booking-row" data-booking-id="{{ b.id }}">
+          <td><a class="dev" href="/devices/{{ b.device_id }}/view"><span class="dev-icon">{{ phone_icon(16) }}</span><span class="dev-name">{{ b.device_name }}</span></a></td>
+          <td>{{ when(b.start_at) }}</td><td>{{ when(b.end_at) }}</td>
+          <td style="text-align:right"><button class="btn btn-sm btn-danger" onclick="act('DELETE', '/bookings/{{ b.id }}', null, 'Booking cancelled')" data-testid="cancel-booking">Cancel</button></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="empty" data-testid="no-bookings">No upcoming bookings.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</main>
+{% endblock %}

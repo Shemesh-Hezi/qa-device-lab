@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}QA Device Lab{% endblock %} · QA Device Lab</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+{% from "_macros.html" import phone_icon %}
+{% if user %}
+<header class="topbar">
+  <a class="brand" href="/" data-testid="brand"><span class="brand-mark">{{ phone_icon(16) }}</span>QA Device Lab</a>
+  <nav class="nav">
+    <a href="/" class="{{ 'active' if active == 'devices' }}" data-testid="nav-devices">Devices</a>
+    <a href="/my" class="{{ 'active' if active == 'my' }}" data-testid="nav-my">My Devices</a>
+    <a href="/docs" target="_blank" data-testid="nav-api">API Docs</a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="user-chip" data-testid="user-chip">
+    <span data-testid="current-user">{{ user.username }}</span>
+    <button class="link-btn" onclick="logout()" data-testid="logout">Log out</button>
+    <span class="avatar">{{ user.username[:2] }}</span>
+  </div>
+</header>
+{% endif %}
+
+{% block body %}{% endblock %}
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

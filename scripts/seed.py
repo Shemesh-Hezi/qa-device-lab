@@ -1,0 +1,73 @@
+"""Demo data: 3 users and 12 devices.
+
+Runs automatically on app start when the DB is empty (SEED_DEMO_DATA=true),
+or by hand:  python -m scripts.seed
+"""
+from datetime import timedelta
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.clock import utcnow
+from app.models import Booking, Checkout, Device, User
+from app.security import hash_password
+
+USERS = [("admin", "admin123", "admin"), ("hezi", "hezi123", "tester"), ("dana", "dana123", "tester")]
+
+DEVICES = [
+    # name, model, platform, os, serial, location
+    ("iPhone 16 Pro #1", "iPhone 16 Pro", "iOS", "18.1", "IP16P-0001", "Shelf A"),
+    ("iPhone 16 #1", "iPhone 16", "iOS", "18.0", "IP16-0001", "Shelf A"),
+    ("iPhone 15 #1", "iPhone 15", "iOS", "17.6", "IP15-0001", "Shelf A"),
+    ("iPhone 15 #2", "iPhone 15", "iOS", "18.1", "IP15-0002", "Shelf A"),
+    ("iPhone SE 3", "iPhone SE (3rd gen)", "iOS", "16.7", "IPSE3-0001", "Shelf B"),
+    ("iPad Air 11", "iPad Air (M2)", "iOS", "18.1", "IPADA-0001", "Shelf B"),
+    ("Pixel 9", "Google Pixel 9", "Android", "15", "PX9-0001", "Shelf C"),
+    ("Pixel 8a", "Google Pixel 8a", "Android", "14", "PX8A-0001", "Shelf C"),
+    ("Galaxy S24", "Samsung Galaxy S24", "Android", "14", "GS24-0001", "Shelf C"),
+    ("Galaxy A54", "Samsung Galaxy A54", "Android", "13", "GA54-0001", "Shelf D"),
+    ("Xiaomi 14", "Xiaomi 14", "Android", "14", "XM14-0001", "Shelf D"),
+    ("OnePlus 12", "OnePlus 12", "Android", "15", "OP12-0001", "Shelf D"),
+]
+
+
+def seed(db: Session) -> None:
+    users = {}
+    for username, password, role in USERS:
+        users[username] = User(username=username, password_hash=hash_password(password), role=role)
+        db.add(users[username])
+    devices = [Device(name=n, model=m, platform=p, os_version=o, serial_number=s, location=loc)
+               for n, m, p, o, s, loc in DEVICES]
+    db.add_all(devices)
+    db.flush()
+
+    now = utcnow()
+    # A few realistic states: one on loan, one overdue, one broken, one retired, a booking
+    db.add(Checkout(device_id=devices[0].id, user_id=users["dana"].id,
+                    checked_out_at=now - timedelta(days=1), due_at=now + timedelta(days=2)))
+    devices[0].status = "checked_out"
+    db.add(Checkout(device_id=devices[6].id, user_id=users["dana"].id,
+                    checked_out_at=now - timedelta(days=5), due_at=now - timedelta(days=1)))
+    devices[6].status = "checked_out"
+    devices[8].status, devices[8].notes = "broken", "Battery swells, don't charge"
+    devices[11].status = "retired"
+    db.add(Booking(device_id=devices[1].id, user_id=users["dana"].id,
+                   start_at=(now + timedelta(days=1)).replace(hour=9, minute=0, second=0),
+                   end_at=(now + timedelta(days=1)).replace(hour=13, minute=0, second=0)))
+    db.commit()
+
+
+def seed_if_empty(db: Session) -> bool:
+    if db.scalar(select(func.count()).select_from(User)):
+        return False
+    seed(db)
+    return True
+
+
+if __name__ == "__main__":
+    from app import models  # noqa: F401
+    from app.database import Base, SessionLocal, engine
+
+    Base.metadata.create_all(engine)
+    with SessionLocal() as session:
+        print("Seeded demo data" if seed_if_empty(session) else "DB already has data; nothing to do")

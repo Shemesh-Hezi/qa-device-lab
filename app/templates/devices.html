@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import phone_icon, status_badge, when %}
+{% set active = 'devices' %}
+{% block title %}Devices{% endblock %}
+{% block body %}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <h1>Devices</h1>
+      <p class="sub">Find, check out and book shared test devices</p>
+    </div>
+  </div>
+
+  <div class="stats">
+    <a class="card stat" href="/?status=available" data-testid="stat-available"><div class="label">Available</div><div class="value">{{ counts.available }}</div></a>
+    <a class="card stat" href="/?status=booked" data-testid="stat-booked"><div class="label">Booked</div><div class="value">{{ counts.booked }}</div></a>
+    <a class="card stat" href="/?status=checked_out" data-testid="stat-checked-out"><div class="label">Checked out</div><div class="value">{{ counts.checked_out }}</div></a>
+    <a class="card stat {{ 'warn' if counts.overdue }}" href="/?status=checked_out" data-testid="stat-overdue"><div class="label">Overdue</div><div class="value">{{ counts.overdue }}</div></a>
+    <a class="card stat" href="/?status=broken" data-testid="stat-broken"><div class="label">Broken</div><div class="value">{{ counts.broken }}</div></a>
+    <a class="card stat" href="/?status=retired" data-testid="stat-retired"><div class="label">Retired</div><div class="value">{{ counts.retired }}</div></a>
+  </div>
+
+  <div class="toolbar">
+    <form class="card filters" method="get" action="/" data-testid="filters">
+      <input type="hidden" name="status" value="{{ f.status }}">
+      <label class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input name="q" value="{{ f.q }}" placeholder="Search name, model, serial, OS…" maxlength="100" data-testid="search">
+      </label>
+      <span class="divider"></span>
+      <div class="seg" data-testid="status-tabs">
+        {% for value, label in tabs %}
+        <a href="/?status={{ value }}&platform={{ f.platform }}&q={{ f.q | urlencode }}" class="{{ 'on' if f.status == value }}" data-testid="tab-{{ value or 'all' }}">{{ label }}</a>
+        {% endfor %}
+      </div>
+      <span class="divider"></span>
+      <select name="platform" class="select" onchange="this.form.submit()" data-testid="platform-filter">
+        <option value="">All platforms</option>
+        {% for p in ['iOS', 'Android'] %}<option {{ 'selected' if f.platform == p }}>{{ p }}</option>{% endfor %}
+      </select>
+      {% if f.q or f.platform or f.status %}<a class="link-btn" href="/" data-testid="clear-filters">Clear</a>{% endif %}
+    </form>
+    <button class="btn btn-dark" onclick="openModal('device-modal')" data-testid="new-device">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>New device
+    </button>
+  </div>
+
+  <div class="count-label" data-testid="result-count">{{ total }} device{{ '' if total == 1 else 's' }}</div>
+  <div class="card">
+    <table class="table" data-testid="devices-table">
+      <thead><tr>
+        <th>Device</th><th>OS</th><th class="hide-sm">Serial</th><th class="hide-sm">Location</th>
+        <th>Status</th><th>Holder / booked by</th><th></th>
+      </tr></thead>
+      <tbody>
+      {% for d in devices %}
+        <tr class="row-link" onclick="location.href='/devices/{{ d.id }}/view'" data-testid="device-row" data-device-id="{{ d.id }}">
+          <td><div class="dev"><span class="dev-icon">{{ phone_icon(16) }}</span>
+            <div><div class="dev-name" data-testid="device-name">{{ d.name }}</div><div class="small">{{ d.model }}</div></div></div></td>
+          <td>{{ d.platform }} {{ d.os_version }}</td>
+          <td class="mono hide-sm">{{ d.serial_number }}</td>
+          <td class="hide-sm">{{ d.location or '–' }}</td>
+          <td>{{ status_badge(d) }}</td>
+          <td>{% if d.holder %}<div>{{ d.holder }}</div><div class="small">due {{ when(d.due_at) }}</div>{% elif d.booked_by %}<div>{{ d.booked_by }}</div><div class="small">booked until {{ when(d.booked_until) }}</div>{% else %}<span class="small">–</span>{% endif %}
+            {% if d.next_booking_at %}<div class="small next-small" data-testid="next-booking">next: {{ d.next_booking_by }}, {{ when(d.next_booking_at) }}</div>{% endif %}</td>
+          <td class="chev">›</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="empty" data-testid="empty-state">No devices match these filters.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pages > 1 %}
+  <div class="pager" data-testid="pager">
+    <span>Page {{ page }} of {{ pages }}</span>
+    <span>
+      {% set qs = 'status=' ~ f.status ~ '&platform=' ~ f.platform ~ '&q=' ~ (f.q | urlencode) %}
+      {% if page > 1 %}<a class="btn btn-sm" href="/?{{ qs }}&page={{ page - 1 }}">‹ Prev</a>{% endif %}
+      {% if page < pages %}<a class="btn btn-sm" href="/?{{ qs }}&page={{ page + 1 }}">Next ›</a>{% endif %}
+    </span>
+  </div>
+  {% endif %}
+</main>
+{% set d = None %}
+{% include "_device_form.html" %}
+{% endblock %}

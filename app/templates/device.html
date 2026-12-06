@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% from "_macros.html" import phone_icon, status_badge, when %}
+{% set active = 'devices' %}
+{% block title %}{{ d.name }}{% endblock %}
+{% block body %}
+<main class="page">
+  <a class="back" href="/" data-testid="back">‹ All devices</a>
+  <div class="page-head">
+    <div class="title-row">
+      <span class="dev-icon" style="width:40px;height:40px">{{ phone_icon(20) }}</span>
+      <div>
+        <h1 data-testid="device-title">{{ d.name }}</h1>
+        <p class="sub">{{ d.model }} · {{ d.platform }} {{ d.os_version }}</p>
+      </div>
+      <div>{{ status_badge(d) }}</div>
+      {% if d.next_booking_at %}
+      <div class="next-booking" data-testid="next-booking">Next booking: <b>{{ d.next_booking_by }}</b> · {{ when(d.next_booking_at) }}</div>
+      {% endif %}
+    </div>
+    {% if d.status != 'retired' %}
+    <button class="btn" onclick="openModal('device-modal')" data-testid="edit-device">Edit</button>
+    {% endif %}
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div class="card card-pad">
+        <div class="kv" data-testid="device-details">
+          <div><div class="k">Serial</div><div class="v mono" data-testid="detail-serial">{{ d.serial_number }}</div></div>
+          <div><div class="k">Platform</div><div class="v">{{ d.platform }}</div></div>
+          <div><div class="k">OS version</div><div class="v">{{ d.os_version }}</div></div>
+          <div><div class="k">Location</div><div class="v">{{ d.location or '–' }}</div></div>
+          <div><div class="k">Holder</div><div class="v" data-testid="detail-holder">{{ d.holder or '–' }}</div></div>
+          <div><div class="k">Due back</div><div class="v" data-testid="detail-due">{{ when(d.due_at) }}</div></div>
+          <div><div class="k">Added</div><div class="v">{{ when(d.created_at) }}</div></div>
+          <div><div class="k">Updated</div><div class="v">{{ when(d.updated_at) }}</div></div>
+        </div>
+        {% if d.notes %}<div class="notes" data-testid="detail-notes">{{ d.notes }}</div>{% endif %}
+      </div>
+
+      <div class="section-label">Upcoming bookings <span class="n">{{ bookings | length }}</span></div>
+      <div class="card">
+        <table class="table" data-testid="bookings-table">
+          <thead><tr><th>From</th><th>To</th><th>Booked by</th><th></th></tr></thead>
+          <tbody>
+          {% for b in bookings %}
+            <tr data-testid="booking-row" data-booking-id="{{ b.id }}">
+              <td>{{ when(b.start_at) }}</td><td>{{ when(b.end_at) }}</td><td>{{ b.user }}</td>
+              <td style="text-align:right">
+                {% if b.user == user.username or user.role == 'admin' %}
+                <button class="btn btn-sm btn-danger" onclick="act('DELETE', '/bookings/{{ b.id }}', null, 'Booking cancelled')" data-testid="cancel-booking">Cancel</button>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="empty">No upcoming bookings.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section-label">Recent check-outs</div>
+      <div class="card">
+        <table class="table" data-testid="loans-table">
+          <thead><tr><th>User</th><th>Checked out</th><th>Due</th><th>Returned</th></tr></thead>
+          <tbody>
+          {% for c in loans %}
+            <tr><td>{{ c.user }}</td><td>{{ when(c.checked_out_at) }}</td>
+              <td>{{ when(c.due_at) }}{% if c.is_overdue %} <span class="badge b-overdue">Overdue</span>{% endif %}</td>
+              <td>{% if c.returned_at %}{{ when(c.returned_at) }}{% if c.return_condition == 'broken' %} <span class="badge b-broken">Broken</span>{% endif %}{% else %}<span class="small">on loan</span>{% endif %}</td></tr>
+          {% else %}
+            <tr><td colspan="4" class="empty">Never checked out.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <aside>
+      {# ---- Check out ---- #}
+      {% if d.status in ('available', 'booked') %}
+      {% set blocked = d.status == 'booked' and d.booked_by != user.username %}
+      <form class="card card-pad action-card" id="checkout-form" data-testid="checkout-card" novalidate>
+        <h3>Check out</h3>
+        {% if d.status == 'booked' %}
+          <div class="booked-note" data-testid="booked-note">
+            {% if blocked %}Booked by <b>{{ d.booked_by }}</b> until {{ when(d.booked_until) }}. Only they can check it out now.
+            {% else %}Your booking is running (until {{ when(d.booked_until) }}). You can check it out now.{% endif %}
+          </div>
+        {% else %}
+        <p class="sub small">You can hold up to {{ max_hold }} devices at a time.</p>
+        {% endif %}
+        {% if not blocked %}
+        <div class="form-row"><label for="due">Return by</label>
+          <input class="input" type="datetime-local" id="due" name="due_at" data-default-hours="48" data-testid="checkout-due"></div>
+        <div class="form-actions"><button class="btn btn-accent" data-testid="checkout-submit">Check out</button></div>
+        {% endif %}
+      </form>
+      {% endif %}
+
+      {# ---- Return ---- #}
+      {% if d.status == 'checked_out' %}
+      <form class="card card-pad action-card" id="return-form" data-testid="return-card" novalidate>
+        <h3>Return</h3>
+        <p class="sub small">Checked out by <b>{{ d.holder }}</b>.{% if d.holder != user.username %} Only the holder can return it.{% endif %}</p>
+        <div class="radio-row">
+          <label><input type="radio" name="condition" value="ok" checked data-testid="return-ok"> Works fine</label>
+          <label><input type="radio" name="condition" value="broken" data-testid="return-broken"> It's broken</label>
+        </div>
+        <div class="form-row"><label for="return-note">Note</label>
+          <textarea id="return-note" name="note" rows="2" maxlength="500" placeholder="Required if broken" data-testid="return-note"></textarea></div>
+        <div class="form-actions"><button class="btn btn-accent" data-testid="return-submit">Return device</button></div>
+      </form>
+      {% endif %}
+
+      {# ---- Book ---- #}
+      {% if d.status in ('available', 'booked', 'checked_out') %}
+      <form class="card card-pad action-card" id="booking-form" data-testid="booking-card" novalidate>
+        <h3>Book a time slot</h3>
+        <p class="sub small">Reserve it from now or for later. Slots can't overlap.</p>
+        <div class="form-row"><label for="b-start">From</label>
+          <div style="display:flex;gap:8px">
+            <input class="input" type="datetime-local" id="b-start" name="start_at" data-testid="booking-start">
+            <button type="button" class="btn" onclick="bookFromNow()" title="Start the booking now" data-testid="booking-now">Now</button>
+          </div></div>
+        <div class="form-row"><label for="b-end">To</label>
+          <input class="input" type="datetime-local" id="b-end" name="end_at" data-testid="booking-end"></div>
+        <div class="hint">Default: from now, for 4 hours. Change "From" to book for later.</div>
+        <div class="form-actions"><button class="btn btn-dark" data-testid="booking-submit">Book</button></div>
+      </form>
+      {% endif %}
+
+      {# ---- Status ---- #}
+      {% if d.status != 'retired' %}
+      <div class="card card-pad action-card" data-testid="status-card">
+        <h3>Device status</h3>
+        <p class="sub small">Retired is final; the device stays in history.{% if bookings %} Marking it broken or retired cancels its bookings.{% endif %}</p>
+        <div class="form-actions">
+          {% if d.status in ('available', 'booked') %}
+          <button class="btn btn-danger" onclick="markBroken()" data-testid="mark-broken">Mark broken</button>
+          {% elif d.status == 'broken' %}
+          <button class="btn" onclick="act('POST', '/devices/{{ d.id }}/status', {status: 'available'}, 'Marked as fixed')" data-testid="mark-fixed">Mark fixed</button>
+          {% endif %}
+          {% if d.status in ('available', 'booked', 'broken') %}
+          <button class="btn" onclick="retire()" data-testid="retire">Retire</button>
+          {% else %}
+          <span class="hint">Return the device before changing its status.</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </aside>
+  </div>
+</main>
+
+{% include "_device_form.html" %}
+
+<script>
+const deviceId = {{ d.id }};
+const byId = id => document.getElementById(id);
+byId("checkout-form")?.addEventListener("submit", ev => {
+  ev.preventDefault();
+  act("POST", `/devices/${deviceId}/checkout`, { due_at: localToIso(byId("due").value) }, "Device checked out");
+});
+byId("return-form")?.addEventListener("submit", ev => {
+  ev.preventDefault();
+  const body = formJson(ev.target);
+  if (!body.note) body.note = null;
+  act("POST", `/devices/${deviceId}/return`, body, "Device returned");
+});
+byId("b-start")?.addEventListener("input", e => { delete e.target.dataset.auto; });   // user picked a time
+byId("booking-form")?.addEventListener("submit", ev => {
+  ev.preventDefault();
+  const start = byId("b-start");
+  // "from now" (default or Now button) means the moment you click Book, even if the page was open a while
+  const startIso = start.dataset.auto ? new Date().toISOString() : localToIso(start.value);
+  act("POST", "/bookings", { device_id: deviceId, start_at: startIso,
+                             end_at: localToIso(byId("b-end").value) }, "Booking created");
+});
+// Defaults: from now, for 4 hours (after app.js has loaded)
+document.addEventListener("DOMContentLoaded", function bookingDefaults() {
+  const start = byId("b-start"), end = byId("b-end");
+  if (!start) return;
+  const d = new Date(); d.setSeconds(0, 0);
+  start.value = isoToLocalInput(d);
+  start.dataset.auto = "now";
+  end.value = isoToLocalInput(new Date(d.getTime() + 4 * 3600e3));
+});
+function bookFromNow() {
+  const now = new Date(); now.setSeconds(0, 0);
+  const start = byId("b-start"), end = byId("b-end");
+  const length = end.value && start.value ? new Date(end.value) - new Date(start.value) : 4 * 3600e3;
+  start.value = isoToLocalInput(now);
+  start.dataset.auto = "now";
+  end.value = isoToLocalInput(new Date(now.getTime() + (length > 0 ? length : 4 * 3600e3)));
+}
+function markBroken() {
+  const note = prompt("What's wrong with the device?");
+  if (note !== null) act("POST", `/devices/${deviceId}/status`, { status: "broken", note: note || null }, "Marked as broken");
+}
+function retire() {
+  if (confirm("Retire this device? This can't be undone.")) act("POST", `/devices/${deviceId}/status`, { status: "retired" }, "Device retired");
+}
+</script>
+{% endblock %}

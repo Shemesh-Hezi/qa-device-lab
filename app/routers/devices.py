@@ -1,0 +1,73 @@
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import User
+from app.schemas.devices import DeviceCreate, DeviceOut, DevicePage, DeviceUpdate, StatusChange
+from app.schemas.loans import BookingOut, CheckoutOut, CheckoutRequest, ReturnRequest
+from app.security import get_current_user
+from app.services import devices as device_service
+from app.services import loans as loan_service
+
+router = APIRouter(prefix="/devices", tags=["devices"], dependencies=[Depends(get_current_user)])
+
+SortValue = Literal["name", "-name", "created_at", "-created_at", "os_version", "-os_version", "status"]
+
+
+@router.get("", response_model=DevicePage)
+def list_devices(
+    status: Literal["available", "booked", "checked_out", "broken", "retired"] | None = None,
+    platform: Literal["iOS", "Android"] | None = None,
+    q: str | None = Query(default=None, max_length=100, description="Search name, model, serial, OS"),
+    include_retired: bool = False,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    sort: SortValue = "name",
+    db: Session = Depends(get_db),
+):
+    rows, total = device_service.search(db, status=status, platform=platform, q=q,
+                                        include_retired=include_retired,
+                                        page=page, page_size=page_size, sort=sort)
+    return DevicePage(items=[device_service.to_out(db, d) for d in rows],
+                      page=page, page_size=page_size, total=total)
+
+
+@router.post("", response_model=DeviceOut, status_code=201)
+def create_device(body: DeviceCreate, db: Session = Depends(get_db)):
+    return device_service.to_out(db, device_service.create(db, body))
+
+
+@router.get("/{device_id}", response_model=DeviceOut)
+def get_device(device_id: int, db: Session = Depends(get_db)):
+    return device_service.to_out(db, device_service.get(db, device_id))
+
+
+@router.patch("/{device_id}", response_model=DeviceOut)
+def update_device(device_id: int, body: DeviceUpdate, db: Session = Depends(get_db)):
+    return device_service.to_out(db, device_service.update(db, device_id, body))
+
+
+@router.post("/{device_id}/status", response_model=DeviceOut)
+def change_status(device_id: int, body: StatusChange, db: Session = Depends(get_db)):
+    """Mark broken, mark fixed (available) or retire. Retired is final."""
+    return device_service.to_out(db, device_service.change_status(db, device_id, body))
+
+
+@router.post("/{device_id}/checkout", response_model=CheckoutOut)
+def checkout(device_id: int, body: CheckoutRequest, db: Session = Depends(get_db),
+             user: User = Depends(get_current_user)):
+    return loan_service.checkout_out(loan_service.checkout(db, device_id, user, body.due_at))
+
+
+@router.post("/{device_id}/return", response_model=CheckoutOut)
+def return_device(device_id: int, body: ReturnRequest, db: Session = Depends(get_db),
+                  user: User = Depends(get_current_user)):
+    return loan_service.checkout_out(loan_service.return_device(db, device_id, user, body))
+
+
+@router.get("/{device_id}/bookings", response_model=list[BookingOut])
+def device_bookings(device_id: int, db: Session = Depends(get_db)):
+    device_service.get(db, device_id)  # 404 if missing
+    return [loan_service.booking_out(b) for b in loan_service.upcoming_bookings(db, device_id=device_id)]

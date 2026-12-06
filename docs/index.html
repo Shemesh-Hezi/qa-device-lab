@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QA Device Lab · Hezi Shemesh</title>
+  <meta name="description" content="QA Device Lab: a FastAPI app for checking out and booking shared test devices, with 161 automated tests. A QA portfolio project by Hezi Shemesh.">
+  <meta property="og:title" content="QA Device Lab · Hezi Shemesh">
+  <meta property="og:description" content="A real app built to show how I test: business rules, 161 automated tests, 93% coverage.">
+  <meta property="og:image" content="img/devices.png">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23d6246e'/><rect x='8' y='4' width='8' height='16' rx='2' fill='none' stroke='white' stroke-width='2'/></svg>">
+  <style>
+    :root {
+      --bg: #f8f8fa; --card: #fff; --line: #e7e7ec; --ink: #1b1d29; --muted: #6b7080; --faint: #9a9eab;
+      --accent: #d6246e; --accent-soft: #fdeef4; --dark: #1f2027; --ok: #1f8a5b; --ok-soft: #e7f6ee;
+      --booked: #7b3fd4; --booked-soft: #f1eafd; --bad: #c93636; --bad-soft: #fdecec; --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--ink);
+      font: 16px/1.6 Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    img { max-width: 100%; display: block; }
+    code, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    header.top { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line); }
+    header.top .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); }
+    .brand:hover { text-decoration: none; }
+    .mark { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+      background: linear-gradient(135deg, #e8337f, #b51d5c); color: #fff; }
+    nav.links { display: flex; gap: 20px; font-size: 14.5px; }
+    nav.links a { color: var(--muted); }
+    nav.links a:hover { color: var(--ink); text-decoration: none; }
+    .spacer { flex: 1; }
+
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; font-weight: 600;
+      font-size: 15px; border: 1px solid var(--line); background: #fff; color: var(--ink); white-space: nowrap; }
+    .btn:hover { text-decoration: none; border-color: #cfd0d8; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { filter: brightness(.95); }
+    .btn-dark { background: var(--dark); border-color: var(--dark); color: #fff; }
+    .btn-sm { padding: 7px 12px; font-size: 13.5px; }
+
+    .hero { padding: 64px 0 28px; }
+    .eyebrow { display: inline-block; font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--accent); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; }
+    h1 { font-size: 46px; line-height: 1.12; margin: 16px 0 14px; letter-spacing: -.02em; }
+    .lead { font-size: 19px; color: var(--muted); max-width: 720px; margin: 0 0 26px; }
+    .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+    .note { font-size: 13.5px; color: var(--faint); margin-top: 12px; }
+    .note code { background: #fff; border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; color: var(--ink); }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 34px 0 30px; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+    .stat b { display: block; font-size: 30px; line-height: 1.1; }
+    .stat span { color: var(--muted); font-size: 14px; }
+
+    .frame { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+      box-shadow: 0 18px 50px rgba(27, 29, 41, .10); }
+    .frame .bar { height: 30px; background: #f3f3f6; border-bottom: 1px solid var(--line); display: flex; align-items: center;
+      gap: 6px; padding: 0 12px; }
+    .frame .bar i { width: 10px; height: 10px; border-radius: 50%; background: #dcdce2; }
+    .frame .bar span { margin-left: 10px; font-size: 12px; color: var(--faint); }
+
+    section { padding: 64px 0 8px; }
+    h2 { font-size: 30px; margin: 0 0 8px; letter-spacing: -.01em; }
+    .section-lead { color: var(--muted); margin: 0 0 28px; max-width: 760px; }
+    h3 { font-size: 18px; margin: 0 0 6px; }
+
+    .features { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .feature { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .feature .txt { padding: 18px 20px 20px; }
+    .feature p { margin: 0; color: var(--muted); font-size: 15px; }
+    .feature img { border-bottom: 1px solid var(--line); }
+
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+    .card p { margin: 0; color: var(--muted); font-size: 15px; }
+    .card .k { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+
+    table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      overflow: hidden; font-size: 15px; }
+    th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 12px 16px;
+      border-bottom: 1px solid var(--line); background: #fcfcfd; }
+    td { padding: 12px 16px; border-bottom: 1px solid #f0f0f4; vertical-align: top; }
+    tr:last-child td { border-bottom: 0; }
+    td code { font-size: 13px; background: #f4f4f7; padding: 1px 6px; border-radius: 5px; }
+    .id { font-weight: 700; white-space: nowrap; }
+
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+    ul.ticks { list-style: none; padding: 0; margin: 0; }
+    ul.ticks li { padding: 8px 0 8px 30px; position: relative; border-bottom: 1px solid #ececf1; }
+    ul.ticks li:last-child { border-bottom: 0; }
+    ul.ticks li::before { content: "✓"; position: absolute; left: 4px; top: 8px; color: var(--ok); font-weight: 700; }
+    pre.code { background: #1b1d29; color: #e6e6ef; border-radius: var(--radius); padding: 18px 20px; overflow-x: auto;
+      font-size: 13.5px; line-height: 1.55; margin: 0; }
+    pre.code .c { color: #8a8fa3; } pre.code .k { color: #ff8fbf; } pre.code .s { color: #9ee2b8; }
+
+    .bugs .card { border-left: 4px solid var(--booked); }
+    .bugs .found { font-size: 13px; color: var(--faint); margin-top: 10px; }
+
+    .reports { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .report { display: block; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; color: var(--ink); }
+    .report:hover { border-color: var(--accent); text-decoration: none; }
+    .report b { display: block; font-size: 17px; margin-bottom: 4px; }
+    .report span { color: var(--muted); font-size: 14.5px; }
+    .report .go { color: var(--accent); font-weight: 600; font-size: 14px; margin-top: 10px; display: block; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 14px; }
+
+    footer { margin-top: 72px; border-top: 1px solid var(--line); background: #fff; }
+    footer .wrap { display: flex; justify-content: space-between; align-items: center; padding: 26px 24px; color: var(--muted); font-size: 14.5px; gap: 16px; flex-wrap: wrap; }
+
+    @media (max-width: 900px) {
+      h1 { font-size: 34px; } .stats { grid-template-columns: repeat(2, 1fr); }
+      .features, .split, .cards, .reports { grid-template-columns: 1fr; }
+      nav.links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><span class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg></span>QA Device Lab</a>
+    <nav class="links">
+      <a href="#features">Features</a>
+      <a href="#testing">How I tested it</a>
+      <a href="#rules">Business rules</a>
+      <a href="#bugs">Bugs found</a>
+      <a href="#reports">Reports</a>
+    </nav>
+    <div class="spacer"></div>
+    <a class="btn btn-sm" href="https://github.com/Shemesh-Hezi/qa-device-lab">GitHub</a>
+    <a class="btn btn-sm btn-primary" href="https://qa-device-lab.onrender.com">Live app</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <span class="eyebrow">QA portfolio project</span>
+    <h1>QA Device Lab</h1>
+    <p class="lead">A web app and REST API for checking out and booking a QA team's shared test devices.
+      I built a real app with real business rules, so I'd have something real to test. <b>The test suite is the point.</b></p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://qa-device-lab.onrender.com">Try the live app →</a>
+      <a class="btn btn-dark" href="report/index.html">Open the test report</a>
+      <a class="btn" href="https://github.com/Shemesh-Hezi/qa-device-lab">View the code</a>
+    </div>
+    <p class="note">Demo logins: <code>hezi / hezi123</code> · <code>dana / dana123</code> · <code>admin / admin123</code>.
+      The live app runs on a free server: the first load can take about a minute, and the demo data resets on its own.</p>
+
+    <div class="stats">
+      <div class="stat"><b>161</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>93%</b><span>code coverage</span></div>
+      <div class="stat"><b>9</b><span>business rules, each with its own tests</span></div>
+      <div class="stat"><b>0</b><span>shared state: a fresh database for every test</span></div>
+    </div>
+
+    <div class="frame">
+      <div class="bar"><i></i><i></i><i></i><span>qa-device-lab · Devices</span></div>
+      <a href="img/devices.png"><img src="img/devices.png" alt="Devices page: summary cards, filters and the device table"></a>
+    </div>
+  </div>
+
+  <section id="features">
+    <h2>What the app does</h2>
+    <p class="section-lead">Every QA team with physical phones has the same problem: who has the iPhone with iOS 18, when will it be free, and why is it broken?</p>
+    <div class="features">
+      <div class="feature">
+        <a href="img/device-booked.png"><img src="img/device-booked.png" alt="A device that is booked by another user"></a>
+        <div class="txt"><h3>Check out, return, book</h3>
+          <p>Check a device out with a return date, return it as OK or broken, or book a time slot. While someone's slot is running the device shows <b>Booked</b>, and only they can take it.</p></div>
+      </div>
+      <div class="feature">
+        <a href="img/rule-br2-error.png"><img src="img/rule-br2-error.png" alt="Error toast when checking out a 4th device"></a>
+        <div class="txt"><h3>Rules enforced, errors explained</h3>
+          <p>Every rule returns a clear error with its rule ID. Here a tester tries a 4th device: <code>409 HOLD_LIMIT_REACHED (BR-2)</code>. The UI and the API share one set of rules.</p></div>
+      </div>
+      <div class="feature">
+        <a href="img/device-next-booking.png"><img src="img/device-next-booking.png" alt="Device page with the next booking shown"></a>
+        <div class="txt"><h3>See what's coming</h3>
+          <p>Available devices show their next booking, and overdue loans are flagged, so nobody walks off with a phone someone else booked for this afternoon.</p></div>
+      </div>
+      <div class="feature">
+        <a href="img/my-devices.png"><img src="img/my-devices.png" alt="My Devices page"></a>
+        <div class="txt"><h3>My Devices</h3>
+          <p>What you hold right now (and how close you are to the limit), with one-click return, plus your upcoming bookings.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="testing">
+    <h2>How I tested it</h2>
+    <p class="section-lead">Most tests run at the API level, where they are fast and stable. Every requirement and rule has an ID, and every test points back to one.</p>
+    <div class="cards">
+      <div class="card"><div class="k">API functional</div><h3>Every endpoint</h3><p>Positive, negative and boundary cases, missing and invalid fields, wrong types, unknown IDs, pagination and filters.</p></div>
+      <div class="card"><div class="k">Business rules</div><h3>One section per rule</h3><p>Tests named by rule ID (<code>test_br02_fourth_checkout_is_rejected</code>), so the traceability matrix maps straight to them.</p></div>
+      <div class="card"><div class="k">Auth</div><h3>Login and sessions</h3><p>Every protected endpoint without a session, garbage and expired tokens, logout, inactive users, same error for wrong user or password.</p></div>
+    </div>
+    <div class="split" style="margin-top:22px">
+      <div class="card">
+        <h3>Approach</h3>
+        <ul class="ticks">
+          <li><b>Fresh in-memory database per test</b>: no order dependence, no leftover data</li>
+          <li><b>Factories</b> (<code>make_device</code>, <code>make_booking</code>): each test states only what matters to it</li>
+          <li><b>Frozen time</b> with freezegun: overdue loans, session expiry, booking start and end</li>
+          <li><b>Parametrized edge cases</b>: six overlap shapes for BR-5, and touching slots that must be allowed</li>
+          <li><b>Safety net below the rules</b>: a DB unique index blocks two open loans of the same device</li>
+          <li><b>One error format</b> checked everywhere: <code>code</code>, <code>message</code>, <code>rule</code></li>
+        </ul>
+      </div>
+      <pre class="code"><span class="c"># tests/rules/test_business_rules.py</span>
+<span class="k">def</span> test_br02_fourth_checkout_is_rejected(client, db):
+    devices = [make_device(db) <span class="k">for</span> _ <span class="k">in</span> range(4)]
+    <span class="k">for</span> d <span class="k">in</span> devices[:3]:
+        <span class="k">assert</span> client.post(f<span class="s">"/devices/{d.id}/checkout"</span>,
+                           json=due()).status_code == 200
+
+    r = client.post(f<span class="s">"/devices/{devices[3].id}/checkout"</span>, json=due())
+
+    <span class="k">assert</span> r.status_code == 409
+    err = r.json()[<span class="s">"error"</span>]
+    <span class="k">assert</span> err[<span class="s">"code"</span>] == <span class="s">"HOLD_LIMIT_REACHED"</span>
+    <span class="k">assert</span> err[<span class="s">"rule"</span>] == <span class="s">"BR-2"</span>
+    <span class="k">assert</span> err[<span class="s">"details"</span>] == {<span class="s">"held"</span>: 3, <span class="s">"limit"</span>: 3}
+    <span class="c"># and nothing changed</span>
+    <span class="k">assert</span> client.get(f<span class="s">"/devices/{devices[3].id}"</span>).json()[<span class="s">"status"</span>] == <span class="s">"available"</span></pre>
+    </div>
+  </section>
+
+  <section id="rules">
+    <h2>Business rules</h2>
+    <p class="section-lead">Each rule has an ID, an error code and its own tests.</p>
+    <table>
+      <thead><tr><th>ID</th><th>Rule</th><th>When broken</th></tr></thead>
+      <tbody>
+        <tr><td class="id">BR-1</td><td>Only an available device can be checked out</td><td><code>409 DEVICE_NOT_AVAILABLE</code></td></tr>
+        <tr><td class="id">BR-2</td><td>A tester can hold at most 3 devices</td><td><code>409 HOLD_LIMIT_REACHED</code></td></tr>
+        <tr><td class="id">BR-3</td><td>Only the holder (or an admin) can return a device</td><td><code>403 NOT_HOLDER</code></td></tr>
+        <tr><td class="id">BR-4</td><td>Broken or retired devices can't be used or booked; marking one cancels its bookings</td><td><code>409 DEVICE_NOT_AVAILABLE</code></td></tr>
+        <tr><td class="id">BR-5</td><td>Bookings on a device can't overlap (touching edges are fine)</td><td><code>409 BOOKING_OVERLAP</code></td></tr>
+        <tr><td class="id">BR-6</td><td>Valid times: end after start, nothing starting in the past</td><td><code>422</code></td></tr>
+        <tr><td class="id">BR-7</td><td>A loan past its due date is flagged overdue</td><td><code>is_overdue: true</code></td></tr>
+        <tr><td class="id">BR-8</td><td>Serial numbers are unique (case-insensitive)</td><td><code>409 DUPLICATE_SERIAL</code></td></tr>
+        <tr><td class="id">FR-4</td><td>During someone's booked slot the device is <b>Booked</b> and only they can check it out</td><td><code>409 DEVICE_BOOKED</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="bugs" class="bugs">
+    <h2>Bugs I found while building it</h2>
+    <p class="section-lead">Using my own app the way a tester would turned up real issues. Each one was fixed and now has a test.</p>
+    <div class="cards">
+      <div class="card"><h3>Rule enforced, but invisible</h3>
+        <p>A device with a running booking still showed <b>Available</b>. The API correctly blocked other users, but they only found out after clicking Check out. Fix: a computed <b>Booked</b> status in the API and UI.</p>
+        <div class="found">Found by: exploratory testing</div></div>
+      <div class="card"><h3>"Book now" didn't book now</h3>
+        <p>The booking form defaulted to a later start, so a fresh booking looked like it did nothing. Fix: default to now, with a 5-minute grace on the server so "now" still works when the request arrives a few seconds late.</p>
+        <div class="found">Found by: usability testing</div></div>
+      <div class="card"><h3>Empty default times</h3>
+        <p>The page's script ran before the shared JavaScript had loaded, so the date fields stayed empty. Caught by a scripted browser check reading the browser console.</p>
+        <div class="found">Found by: browser automation</div></div>
+    </div>
+  </section>
+
+  <section id="reports">
+    <h2>Reports</h2>
+    <p class="section-lead">Generated from the real test run.</p>
+    <div class="reports">
+      <a class="report" href="report/index.html"><b>Test report</b><span>All 161 tests with results and timings (pytest-html).</span><span class="go">Open report →</span></a>
+      <a class="report" href="coverage/index.html"><b>Coverage report</b><span>93% overall, line by line for every module.</span><span class="go">Open coverage →</span></a>
+      <a class="report" href="https://github.com/Shemesh-Hezi/qa-device-lab/blob/main/docs/traceability.md"><b>Traceability matrix</b><span>Each requirement and rule mapped to the tests that cover it.</span><span class="go">Open matrix →</span></a>
+    </div>
+  </section>
+
+  <section>
+    <h2>Built with</h2>
+    <div class="chips">
+      <span class="chip">Python 3.12</span><span class="chip">FastAPI</span><span class="chip">SQLAlchemy 2</span><span class="chip">SQLite</span>
+      <span class="chip">Pydantic v2</span><span class="chip">Jinja2</span><span class="chip">pytest</span><span class="chip">freezegun</span>
+      <span class="chip">pytest-html</span><span class="chip">pytest-cov</span><span class="chip">ruff</span><span class="chip">Playwright (browser checks)</span>
+    </div>
+    <p class="section-lead" style="margin-top:22px"><b>Next (Phase 2):</b> JWT login with Admin/Tester roles, audit history, CSV export,
+      Playwright UI tests with Page Objects, Docker, GitHub Actions CI and performance tests.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Built and tested by <b>Hezi Shemesh</b>, QA Engineer</span>
+    <span><a href="https://github.com/Shemesh-Hezi">github.com/Shemesh-Hezi</a></span>
+  </div>
+</footer>
+</body>
+</html>

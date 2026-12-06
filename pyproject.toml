@@ -1,0 +1,25 @@
+[project]
+name = "qa-device-lab"
+version = "0.1.0"
+description = "Check out, book and track shared QA test devices"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "api: API functional tests (endpoints, validation, status codes)",
+    "rules: business-rule tests, named by rule ID (BR-1..BR-10)",
+    "security: auth and permission tests (Phase 2)",
+    "ui: Playwright UI tests (Phase 2)",
+    "perf: performance tests (Phase 2)",
+    "smoke: quick checks",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]   # FastAPI's Depends() in defaults is intended

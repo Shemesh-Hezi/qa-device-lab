@@ -1,0 +1,10 @@
+{% macro phone_icon(size=16) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+{%- endmacro %}
+{% macro status_badge(d) -%}
+  <span class="badge b-{{ d.status }}" data-testid="status-badge">{{ {'available':'Available','booked':'Booked','checked_out':'Checked out','broken':'Broken','retired':'Retired'}[d.status] }}</span>
+  {%- if d.is_overdue %} <span class="badge b-overdue" data-testid="overdue-badge">Overdue</span>{% endif %}
+{%- endmacro %}
+{% macro when(t) -%}
+  {%- if t %}<time data-utc="{{ t.strftime('%Y-%m-%dT%H:%M:%SZ') }}">{{ t.strftime('%Y-%m-%d %H:%M') }} UTC</time>{% else %}–{% endif -%}
+{%- endmacro %}

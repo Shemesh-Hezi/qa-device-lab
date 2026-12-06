@@ -1,0 +1,133 @@
+# QA Device Lab
+
+**🌐 Project site:** https://shemesh-hezi.github.io/qa-device-lab/  
+**▶️ Live app:** https://qa-device-lab.onrender.com (demo logins: `hezi / hezi123`, `dana / dana123`, `admin / admin123`; first load can take ~1 minute)  
+**🧪 Test report:** https://shemesh-hezi.github.io/qa-device-lab/report/ · **Coverage:** https://shemesh-hezi.github.io/qa-device-lab/coverage/
+
+A web app and REST API for checking out, booking and tracking a QA team's shared test devices.
+It's a portfolio project: the app gives a real domain with real rules, and the **test suite** is the main thing being shown:
+**161 automated tests, 93% coverage**, every business rule tested by ID ([traceability matrix](docs/traceability.md)).
+
+![Devices page](docs/img/devices.png)
+
+**Phase 1 (this version):** device catalog (FR-1), check-out and return (FR-3), bookings with a live "Booked" status (FR-4), web UI (FR-7), simple login.
+**Phase 2:** JWT + Admin/Tester roles, audit history, CSV export, Playwright UI tests, Docker, GitHub Actions CI, performance tests.
+
+## Run it (Windows, PowerShell)
+
+```powershell
+cd "QA Device Lab"
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload
+```
+
+- App: http://127.0.0.1:8000 (demo users: `hezi / hezi123`, `dana / dana123`, `admin / admin123`)
+- API docs (Swagger): http://127.0.0.1:8000/docs
+
+The SQLite database is created at `data/lab.db` and filled with demo data on first start.
+To start fresh, stop the server and delete `data/lab.db`.
+
+## Run the tests
+
+```powershell
+python -m pytest                                  # everything
+python -m pytest -m rules -v                      # only business-rule tests
+python -m pytest -m api -v                        # only API tests
+python -m pytest --html=reports/report.html --self-contained-html
+python -m pytest --cov=app --cov-report=html      # coverage in htmlcov/index.html
+ruff check .                                      # lint
+```
+
+Every test gets a fresh in-memory database, so tests are independent and leave no data behind.
+
+## Project layout
+
+```text
+app/
+  main.py            FastAPI app, routers, startup
+  config.py          settings from env / .env
+  database.py        engine, session, get_db
+  clock.py           "now" in UTC (tests can freeze time)
+  errors.py          domain errors -> one JSON error format
+  security.py        password hashing, session tokens, get_current_user
+  models/            SQLAlchemy tables: users, sessions, devices, checkouts, bookings
+  schemas/           Pydantic request/response models (the API contract)
+  services/          business rules live here, and only here
+  routers/           HTTP endpoints (API) + ui.py (web pages)
+  templates/, static/  web UI
+scripts/seed.py      demo data
+tests/
+  conftest.py        fixtures: fresh DB per test, logged-in clients
+  factories.py       make_device(), make_checkout(), make_booking() ...
+  api/               endpoint tests
+  rules/             one section per business rule (BR-1 .. BR-8)
+docs/                project site (GitHub Pages): index.html, screenshots, test + coverage reports, traceability.md
+render.yaml          live demo on Render (auto-deploy off)
+```
+
+## API (Phase 1)
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| POST | /auth/login | Log in; returns a token and sets a `session` cookie |
+| POST | /auth/logout | End the session |
+| GET | /auth/me | Who am I |
+| GET | /devices | List with `status` (incl. `booked`), `platform`, `q`, `include_retired`, `page`, `page_size`, `sort` |
+| POST | /devices | Add a device |
+| GET / PATCH | /devices/{id} | Read / edit a device |
+| POST | /devices/{id}/status | Mark broken, mark fixed (`available`) or retire |
+| POST | /devices/{id}/checkout | Check out with a `due_at` |
+| POST | /devices/{id}/return | Return (`ok` or `broken` + note) |
+| GET | /devices/{id}/bookings | Upcoming bookings for a device |
+| POST | /bookings | Book a time slot |
+| DELETE | /bookings/{id} | Cancel a booking |
+| GET | /bookings/me | My upcoming bookings |
+| GET | /me/devices | Devices checked out to me |
+| GET | /health | Health check (no login) |
+
+Send the token as `Authorization: Bearer <token>` (Postman, tests) or rely on the cookie (browser).
+
+Every error has the same shape:
+
+```json
+{ "error": { "code": "HOLD_LIMIT_REACHED", "message": "You already hold 3 devices; the limit is 3",
+             "rule": "BR-2", "details": { "held": 3, "limit": 3 } } }
+```
+
+## Business rules
+
+| ID | Rule | Error |
+| --- | --- | --- |
+| BR-1 | Only an Available device can be checked out | 409 DEVICE_NOT_AVAILABLE |
+| BR-2 | A tester can hold at most 3 devices | 409 HOLD_LIMIT_REACHED |
+| BR-3 | Only the holder (or admin) can return a device | 403 NOT_HOLDER |
+| BR-4 | Broken / retired devices can't be checked out or booked | 409 DEVICE_NOT_AVAILABLE |
+| BR-5 | Bookings on a device can't overlap (touching edges are fine) | 409 BOOKING_OVERLAP |
+| BR-6 | Valid times: end after start, no start or due date in the past (a booking start up to 5 min ago is accepted and moved to "now") | 422 |
+| BR-7 | A loan past its due date is flagged overdue | `is_overdue: true` |
+| BR-8 | Serial numbers are unique (case-insensitive) | 409 DUPLICATE_SERIAL |
+| FR-4 | During someone else's booked slot, only they can check the device out | 409 DEVICE_BOOKED |
+| BR-4 | Marking a device broken or retired cancels its running and future bookings | – |
+
+## Device statuses
+
+| Status | Meaning |
+| --- | --- |
+| available | In the lab, free to check out (the API also returns `next_booking_by` / `next_booking_at` when a booking is coming) |
+| booked | Free in the lab, but someone's booking slot is running now; only they can check it out. **Computed** from bookings (the DB stores `available`), so it starts and ends with the clock and needs no background job |
+| checked_out | Someone has it (wins over booked) |
+| broken | Can't be used or booked until marked fixed |
+| retired | Final; kept for history |
+
+## Tech
+
+Python 3.12 · FastAPI · SQLAlchemy 2 · SQLite · Pydantic v2 · Jinja2 · pytest · freezegun · ruff
+
+## Publishing (manual, nothing deploys on its own)
+
+- **Project site** (GitHub Pages, from the `docs/` folder on `main`): changes go live when you push changes to `docs/`.
+  To refresh the reports: `python -m pytest --html=docs/report/index.html --self-contained-html --cov=app --cov-report=html:docs/coverage`,
+  then delete `docs/coverage/.gitignore` (coverage writes one that hides the report from git).
+- **Live app** (Render, `render.yaml`): auto-deploy is off. To update it, push, then press **Manual Deploy** in the Render dashboard.

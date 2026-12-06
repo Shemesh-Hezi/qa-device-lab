@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import phone_icon, status_badge, when %}
+{% block title %}Log in{% endblock %}
+{% block body %}
+<div class="login-wrap">
+  <form class="card login" id="login-form" data-testid="login-form" novalidate>
+    <div class="brand"><span class="brand-mark">{{ phone_icon(16) }}</span>QA Device Lab</div>
+    <h1>Welcome back</h1>
+    <p class="sub">Log in to check out and book test devices.</p>
+    <div class="form-row">
+      <label for="username">Username</label>
+      <input class="input" id="username" name="username" autocomplete="username" required data-testid="login-username">
+    </div>
+    <div class="form-row">
+      <label for="password">Password</label>
+      <input class="input" id="password" name="password" type="password" autocomplete="current-password" required data-testid="login-password">
+    </div>
+    <div class="form-actions"><button class="btn btn-dark" style="width:100%;justify-content:center" data-testid="login-submit">Log in</button></div>
+    <div class="error" id="login-error" data-testid="login-error"></div>
+    <div class="demo">Demo users: <span class="mono">hezi / hezi123</span> · <span class="mono">dana / dana123</span> · <span class="mono">admin / admin123</span></div>
+  </form>
+</div>
+<script>
+document.getElementById("login-form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const body = formJson(ev.target);
+  const err = document.getElementById("login-error");
+  if (!body.username || !body.password) { err.textContent = "Enter username and password"; return; }
+  try { await api("POST", "/auth/login", body); location.href = "/"; }
+  catch (e) { err.textContent = e.message; }
+});
+</script>
+{% endblock %}

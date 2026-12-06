@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block body %}
+<main class="page">
+  <a class="back" href="/">‹ All devices</a>
+  <div class="card card-pad empty" data-testid="not-found">
+    <h1>Device not found</h1>
+    <p class="sub">There is no device with id {{ device_id }}.</p>
+  </div>
+</main>
+{% endblock %}
