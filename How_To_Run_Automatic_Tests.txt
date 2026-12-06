@@ -1,0 +1,7 @@
+cd "C:\Users\hezi\Documents\@Hezis\Work-LeadSpace\#_Automation\Python-QA-Basics\QA Device Lab"
+.venv\Scripts\activate
+python run_tests.py --be --ui
+
+python run_tests.py --be          # BE tests only
+python run_tests.py --ui          # UI tests only
+python run_tests.py --be --ui     # both, one after the other: BE first, then UI, one report

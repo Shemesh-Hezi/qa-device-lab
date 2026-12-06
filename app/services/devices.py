@@ -106,6 +106,21 @@ def update(db: Session, device_id: int, data: DeviceUpdate) -> Device:
     return device
 
 
+def delete(db: Session, device_id: int) -> int:
+    """BR-9: only a device that was never checked out or booked can be deleted.
+    A device with history must be retired instead, so the history is kept."""
+    device = get(db, device_id)
+    loans = db.scalar(select(func.count()).select_from(Checkout).where(Checkout.device_id == device.id))
+    bookings = db.scalar(select(func.count()).select_from(Booking).where(Booking.device_id == device.id))
+    if loans or bookings:
+        raise Conflict(f"Device {device.id} has history ({loans} check-outs, {bookings} bookings); "
+                       f"retire it instead of deleting", code="DEVICE_HAS_HISTORY", rule="BR-9",
+                       details={"checkouts": loans, "bookings": bookings})
+    db.delete(device)
+    db.commit()
+    return device_id
+
+
 def change_status(db: Session, device_id: int, data: StatusChange) -> Device:
     device = get(db, device_id)
     current, target = DeviceStatus(device.status), DeviceStatus(data.status)

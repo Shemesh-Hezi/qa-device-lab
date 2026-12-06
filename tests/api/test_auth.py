@@ -49,7 +49,8 @@ def test_login_validation(anon_client, payload):
 
 @pytest.mark.parametrize("method, url", [
     ("GET", "/devices"), ("POST", "/devices"), ("GET", "/devices/1"), ("PATCH", "/devices/1"),
-    ("POST", "/devices/1/checkout"), ("POST", "/devices/1/return"), ("POST", "/devices/1/status"),
+    ("DELETE", "/devices/1"), ("POST", "/devices/1/checkout"), ("POST", "/devices/1/return"),
+    ("POST", "/devices/1/status"),
     ("POST", "/bookings"), ("DELETE", "/bookings/1"), ("GET", "/bookings/me"), ("GET", "/me/devices"),
     ("GET", "/auth/me"),
 ])

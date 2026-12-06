@@ -49,6 +49,12 @@ def update_device(device_id: int, body: DeviceUpdate, db: Session = Depends(get_
     return device_service.to_out(db, device_service.update(db, device_id, body))
 
 
+@router.delete("/{device_id}")
+def delete_device(device_id: int, db: Session = Depends(get_db)):
+    """Delete a device that was never used (BR-9). A device with history returns 409: retire it instead."""
+    return {"deleted": True, "id": device_service.delete(db, device_id)}
+
+
 @router.post("/{device_id}/status", response_model=DeviceOut)
 def change_status(device_id: int, body: StatusChange, db: Session = Depends(get_db)):
     """Mark broken, mark fixed (available) or retire. Retired is final."""

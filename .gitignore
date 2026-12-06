@@ -6,6 +6,7 @@ venv/
 data/*.db
 data/*.db-*
 reports/
+Reports/
 htmlcov/
 .coverage
 .pytest_cache/
