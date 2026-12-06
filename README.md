@@ -35,12 +35,40 @@ To start fresh, stop the server and delete `data/lab.db`.
 python -m pytest                                  # everything
 python -m pytest -m rules -v                      # only business-rule tests
 python -m pytest -m api -v                        # only API tests
-python -m pytest --html=reports/report.html --self-contained-html
-python -m pytest --cov=app --cov-report=html      # coverage in htmlcov/index.html
+python -m pytest --html=Reports/be-report.html --self-contained-html
+python -m pytest --cov=app --cov-report=html:Reports/coverage   # coverage in Reports/coverage/index.html
 ruff check .                                      # lint
 ```
 
 Every test gets a fresh in-memory database, so tests are independent and leave no data behind.
+
+## Live tests: UI (Playwright) and BE (REST API)
+
+Two suites that test a **running app** (local or the live demo), started by hand with `run_tests.py`.
+They are skipped in a normal `pytest` run.
+
+- **UI** (`tests/ui/`, 21 tests): login, search, status tabs, summary cards, platform filter, Clear, add device. Page Objects in `tests/ui/pages/`.
+- **BE** (`tests/be/`, 16 tests): REST calls over HTTP, like Postman: get all / one device, add (201), missing mandatory fields (422),
+  filter by status and platform, delete (200), duplicate device (409). Every device a BE test adds is deleted again.
+
+```powershell
+pip install -r requirements-dev.txt
+python -m playwright install chromium            # once: downloads the browser (UI tests only)
+
+# start the app in one terminal:  uvicorn app.main:app --reload
+python run_tests.py --ui                         # UI tests
+python run_tests.py --be                         # BE tests
+python run_tests.py --be --ui                    # both, one after the other (BE first), one report
+python run_tests.py --ui --headed --slowmo 400   # watch the browser
+python run_tests.py --ui -k login                # only the login tests
+python run_tests.py --be --base-url https://qa-device-lab.onrender.com   # against the live demo
+python run_tests.py --help                       # all options
+```
+
+Each run writes `Reports/<suite>-report_<date-time>.html` and opens it in your browser when the run finishes:
+a summary (number of tests, date/time, who ran it, browser, results per suite), then a drill-down section per suite
+(test description, expected, actual, result, comment), with a screenshot for every failed UI test.
+Note: the UI "add device + Save" test adds a real device named `UI Test …`.
 
 ## Project layout
 
@@ -63,6 +91,10 @@ tests/
   factories.py       make_device(), make_checkout(), make_booking() ...
   api/               endpoint tests
   rules/             one section per business rule (BR-1 .. BR-8)
+  ui/                live Playwright UI tests + Page Objects
+  be/                live REST API tests over HTTP
+  reporting.py       HTML report for the live suites
+run_tests.py         manual test runner: --ui, --be, or both
 docs/                project site (GitHub Pages): index.html, screenshots, test + coverage reports, traceability.md
 render.yaml          live demo on Render (auto-deploy off)
 ```
@@ -77,6 +109,7 @@ render.yaml          live demo on Render (auto-deploy off)
 | GET | /devices | List with `status` (incl. `booked`), `platform`, `q`, `include_retired`, `page`, `page_size`, `sort` |
 | POST | /devices | Add a device |
 | GET / PATCH | /devices/{id} | Read / edit a device |
+| DELETE | /devices/{id} | Delete a device that was never used (BR-9); otherwise 409, retire it instead |
 | POST | /devices/{id}/status | Mark broken, mark fixed (`available`) or retire |
 | POST | /devices/{id}/checkout | Check out with a `due_at` |
 | POST | /devices/{id}/return | Return (`ok` or `broken` + note) |
@@ -109,6 +142,7 @@ Every error has the same shape:
 | BR-7 | A loan past its due date is flagged overdue | `is_overdue: true` |
 | BR-8 | Serial numbers are unique (case-insensitive) | 409 DUPLICATE_SERIAL |
 | FR-4 | During someone else's booked slot, only they can check the device out | 409 DEVICE_BOOKED |
+| BR-9 | Only a device with no check-outs or bookings can be deleted | 409 DEVICE_HAS_HISTORY |
 | BR-4 | Marking a device broken or retired cancels its running and future bookings | – |
 
 ## Device statuses

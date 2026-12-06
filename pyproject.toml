@@ -11,7 +11,8 @@ markers = [
     "api: API functional tests (endpoints, validation, status codes)",
     "rules: business-rule tests, named by rule ID (BR-1..BR-10)",
     "security: auth and permission tests (Phase 2)",
-    "ui: Playwright UI tests (Phase 2)",
+    "ui: live Playwright UI tests against a running app (python run_tests.py --ui)",
+    "be: live REST API tests over HTTP against a running app (python run_tests.py --be)",
     "perf: performance tests (Phase 2)",
     "smoke: quick checks",
 ]
@@ -23,3 +24,6 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 ignore = ["B008"]   # FastAPI's Depends() in defaults is intended
+
+[tool.ruff.lint.per-file-ignores]
+"tests/reporting.py" = ["E501"]   # long lines inside the HTML template
