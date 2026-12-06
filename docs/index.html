@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QA Device Lab · Hezi Shemesh</title>
-  <meta name="description" content="QA Device Lab: a FastAPI app for checking out and booking shared test devices, with 161 automated tests. A QA portfolio project by Hezi Shemesh.">
+  <meta name="description" content="QA Device Lab: a FastAPI app for checking out and booking shared test devices, with 204 automated tests across three layers: API and rules, live REST API, and Playwright UI. A QA portfolio project by Hezi Shemesh.">
   <meta property="og:title" content="QA Device Lab · Hezi Shemesh">
-  <meta property="og:description" content="A real app built to show how I test: business rules, 161 automated tests, 93% coverage.">
+  <meta property="og:description" content="A real app built to show how I test: 204 automated tests (API, live REST, Playwright UI), 93% coverage.">
   <meta property="og:image" content="img/devices.png">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23d6246e'/><rect x='8' y='4' width='8' height='16' rx='2' fill='none' stroke='white' stroke-width='2'/></svg>">
   <style>
@@ -88,6 +88,7 @@
       border-bottom: 1px solid var(--line); background: #fcfcfd; }
     td { padding: 12px 16px; border-bottom: 1px solid #f0f0f4; vertical-align: top; }
     tr:last-child td { border-bottom: 0; }
+    td code { white-space: nowrap; }
     td code { font-size: 13px; background: #f4f4f7; padding: 1px 6px; border-radius: 5px; }
     .id { font-weight: 700; white-space: nowrap; }
 
@@ -104,6 +105,7 @@
     .bugs .found { font-size: 13px; color: var(--faint); margin-top: 10px; }
 
     .reports { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .reports-4 { grid-template-columns: repeat(4, 1fr); }
     .report { display: block; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; color: var(--ink); }
     .report:hover { border-color: var(--accent); text-decoration: none; }
     .report b { display: block; font-size: 17px; margin-bottom: 4px; }
@@ -149,17 +151,17 @@
       I built a real app with real business rules, so I'd have something real to test. <b>The test suite is the point.</b></p>
     <div class="cta">
       <a class="btn btn-primary" href="https://qa-device-lab.onrender.com">Try the live app →</a>
-      <a class="btn btn-dark" href="report/index.html">Open the test report</a>
+      <a class="btn btn-dark" href="#reports">See the test reports</a>
       <a class="btn" href="https://github.com/Shemesh-Hezi/qa-device-lab">View the code</a>
     </div>
     <p class="note">Demo logins: <code>hezi / hezi123</code> · <code>dana / dana123</code> · <code>admin / admin123</code>.
       The live app runs on a free server: the first load can take about a minute, and the demo data resets on its own.</p>
 
     <div class="stats">
-      <div class="stat"><b>161</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>204</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>3</b><span>test layers: API &amp; rules · live REST API · Playwright UI</span></div>
       <div class="stat"><b>93%</b><span>code coverage</span></div>
-      <div class="stat"><b>9</b><span>business rules, each with its own tests</span></div>
-      <div class="stat"><b>0</b><span>shared state: a fresh database for every test</span></div>
+      <div class="stat"><b>10</b><span>business rules, each with its own tests</span></div>
     </div>
 
     <div class="frame">
@@ -197,12 +199,22 @@
 
   <section id="testing">
     <h2>How I tested it</h2>
-    <p class="section-lead">Most tests run at the API level, where they are fast and stable. Every requirement and rule has an ID, and every test points back to one.</p>
-    <div class="cards">
-      <div class="card"><div class="k">API functional</div><h3>Every endpoint</h3><p>Positive, negative and boundary cases, missing and invalid fields, wrong types, unknown IDs, pagination and filters.</p></div>
-      <div class="card"><div class="k">Business rules</div><h3>One section per rule</h3><p>Tests named by rule ID (<code>test_br02_fourth_checkout_is_rejected</code>), so the traceability matrix maps straight to them.</p></div>
-      <div class="card"><div class="k">Auth</div><h3>Login and sessions</h3><p>Every protected endpoint without a session, garbage and expired tokens, logout, inactive users, same error for wrong user or password.</p></div>
-    </div>
+    <p class="section-lead">Three layers, the way a test pyramid should look: most tests run fast at the API level, fewer go over the network,
+      and the fewest drive a real browser. Every requirement and rule has an ID, and every test points back to one.</p>
+    <table>
+      <thead><tr><th>Layer</th><th>Tests</th><th>Tool</th><th>What it covers</th><th>How it runs</th></tr></thead>
+      <tbody>
+        <tr><td class="id">API &amp; business rules</td><td><b>167</b></td><td>pytest + FastAPI TestClient</td>
+          <td>Every endpoint (positive, negative, boundary, validation, auth) and one section per rule, named by rule ID
+            (<code>test_br02_fourth_checkout_is_rejected</code>)</td><td>In-process, fresh in-memory DB per test, ~15 s</td></tr>
+        <tr><td class="id">Live REST API</td><td><b>16</b></td><td>pytest + httpx</td>
+          <td>Like a Postman collection over real HTTP: get all / one, add (201), missing fields (422), filter by status and platform,
+            delete (200), duplicate (409). Cleans up every device it adds</td><td>Against a running app: <code>run_tests.py --be</code></td></tr>
+        <tr><td class="id">UI end-to-end</td><td><b>21</b></td><td>Playwright + Page Objects</td>
+          <td>Login (wrong user, wrong password, success), search, status tabs, summary cards, platform filter, Clear, add device (Cancel / Save)</td>
+          <td>In a real browser: <code>run_tests.py --ui</code>, headless or <code>--headed</code></td></tr>
+      </tbody>
+    </table>
     <div class="split" style="margin-top:22px">
       <div class="card">
         <h3>Approach</h3>
@@ -213,6 +225,8 @@
           <li><b>Parametrized edge cases</b>: six overlap shapes for BR-5, and touching slots that must be allowed</li>
           <li><b>Safety net below the rules</b>: a DB unique index blocks two open loans of the same device</li>
           <li><b>One error format</b> checked everywhere: <code>code</code>, <code>message</code>, <code>rule</code></li>
+          <li><b>UI tests check the outcome, not just the screen</b>: after a failed login they ask the API who is logged in</li>
+          <li><b>Own HTML run report</b>: summary per suite, then expected / actual / comment per test, with a screenshot on every UI failure</li>
         </ul>
       </div>
       <pre class="code"><span class="c"># tests/rules/test_business_rules.py</span>
@@ -232,6 +246,27 @@
     <span class="c"># and nothing changed</span>
     <span class="k">assert</span> client.get(f<span class="s">"/devices/{devices[3].id}"</span>).json()[<span class="s">"status"</span>] == <span class="s">"available"</span></pre>
     </div>
+      <div class="split" style="margin-top:22px">
+      <div class="card">
+        <h3>UI tests with Page Objects</h3>
+        <p>Each page's buttons and fields live in one class (<code>LoginPage</code>, <code>DevicesPage</code>), so a UI change is fixed in one place.
+          Every element has a <code>data-testid</code>, so locators don't break when text or layout changes.</p>
+        <p style="margin-top:10px">Each test records what it expected and what it saw. That becomes one row of the run report, with a screenshot if it fails.</p>
+      </div>
+      <pre class="code"><span class="c"># tests/ui/test_01_login.py</span>
+<span class="k">def</span> test_login_with_wrong_password_shows_error_and_stays_logged_out(page, ui, record):
+    <span class="s">"""Login with a wrong password shows an error and does not log the user in"""</span>
+    record.expect(<span class="s">"Error message: 'Wrong username or password'"</span>)
+
+    login = LoginPage(page, ui[<span class="s">"base_url"</span>]).open()
+    login.login(ui[<span class="s">"user"</span>], <span class="s">"definitely-not-the-password"</span>)
+
+    expect(login.error).to_have_text(<span class="s">"Wrong username or password"</span>)
+    expect(page).to_have_url(f<span class="s">"{ui['base_url']}/login"</span>)
+    <span class="c"># not just the screen: ask the app who is logged in</span>
+    <span class="k">assert</span> page.context.request.get(<span class="s">"/auth/me"</span>).status == 401
+    record.actual(<span class="s">"Error shown, still on /login, /auth/me = 401"</span>)</pre>
+    </div>
   </section>
 
   <section id="rules">
@@ -248,6 +283,7 @@
         <tr><td class="id">BR-6</td><td>Valid times: end after start, nothing starting in the past</td><td><code>422</code></td></tr>
         <tr><td class="id">BR-7</td><td>A loan past its due date is flagged overdue</td><td><code>is_overdue: true</code></td></tr>
         <tr><td class="id">BR-8</td><td>Serial numbers are unique (case-insensitive)</td><td><code>409 DUPLICATE_SERIAL</code></td></tr>
+        <tr><td class="id">BR-9</td><td>Only a device that was never checked out or booked can be deleted; otherwise retire it</td><td><code>409 DEVICE_HAS_HISTORY</code></td></tr>
         <tr><td class="id">FR-4</td><td>During someone's booked slot the device is <b>Booked</b> and only they can check it out</td><td><code>409 DEVICE_BOOKED</code></td></tr>
       </tbody>
     </table>
@@ -271,9 +307,10 @@
 
   <section id="reports">
     <h2>Reports</h2>
-    <p class="section-lead">Generated from the real test run.</p>
-    <div class="reports">
-      <a class="report" href="report/index.html"><b>Test report</b><span>All 161 tests with results and timings (pytest-html).</span><span class="go">Open report →</span></a>
+    <p class="section-lead">Generated from real test runs.</p>
+    <div class="reports reports-4">
+      <a class="report" href="report/live.html"><b>Live run: UI + REST API</b><span>The 37 Playwright and live API tests: summary per suite, then expected / actual / comment for each test.</span><span class="go">Open report →</span></a>
+      <a class="report" href="report/index.html"><b>API &amp; rules report</b><span>All 167 in-process tests with results and timings (pytest-html).</span><span class="go">Open report →</span></a>
       <a class="report" href="coverage/index.html"><b>Coverage report</b><span>93% overall, line by line for every module.</span><span class="go">Open coverage →</span></a>
       <a class="report" href="https://github.com/Shemesh-Hezi/qa-device-lab/blob/main/docs/traceability.md"><b>Traceability matrix</b><span>Each requirement and rule mapped to the tests that cover it.</span><span class="go">Open matrix →</span></a>
     </div>
@@ -284,10 +321,10 @@
     <div class="chips">
       <span class="chip">Python 3.12</span><span class="chip">FastAPI</span><span class="chip">SQLAlchemy 2</span><span class="chip">SQLite</span>
       <span class="chip">Pydantic v2</span><span class="chip">Jinja2</span><span class="chip">pytest</span><span class="chip">freezegun</span>
-      <span class="chip">pytest-html</span><span class="chip">pytest-cov</span><span class="chip">ruff</span><span class="chip">Playwright (browser checks)</span>
+      <span class="chip">Playwright</span><span class="chip">httpx</span><span class="chip">pytest-html</span><span class="chip">pytest-cov</span><span class="chip">ruff</span>
     </div>
     <p class="section-lead" style="margin-top:22px"><b>Next (Phase 2):</b> JWT login with Admin/Tester roles, audit history, CSV export,
-      Playwright UI tests with Page Objects, Docker, GitHub Actions CI and performance tests.</p>
+      Docker, GitHub Actions CI running all three test layers, and performance tests.</p>
   </section>
 </main>
 

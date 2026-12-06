@@ -2,11 +2,11 @@
 
 **🌐 Project site:** https://shemesh-hezi.github.io/qa-device-lab/  
 **▶️ Live app:** https://qa-device-lab.onrender.com (demo logins: `hezi / hezi123`, `dana / dana123`, `admin / admin123`; first load can take ~1 minute)  
-**🧪 Test report:** https://shemesh-hezi.github.io/qa-device-lab/report/ · **Coverage:** https://shemesh-hezi.github.io/qa-device-lab/coverage/
+**🧪 Reports:** [live UI + API run](https://shemesh-hezi.github.io/qa-device-lab/report/live.html) · [API & rules](https://shemesh-hezi.github.io/qa-device-lab/report/) · [coverage](https://shemesh-hezi.github.io/qa-device-lab/coverage/)
 
 A web app and REST API for checking out, booking and tracking a QA team's shared test devices.
 It's a portfolio project: the app gives a real domain with real rules, and the **test suite** is the main thing being shown:
-**161 automated tests, 93% coverage**, every business rule tested by ID ([traceability matrix](docs/traceability.md)).
+**204 automated tests in three layers** (167 API & business-rule tests, 16 live REST API tests, 21 Playwright UI tests), **93% coverage**, every business rule tested by ID ([traceability matrix](docs/traceability.md)).
 
 ![Devices page](docs/img/devices.png)
 
@@ -162,6 +162,12 @@ Python 3.12 · FastAPI · SQLAlchemy 2 · SQLite · Pydantic v2 · Jinja2 · pyt
 ## Publishing (manual, nothing deploys on its own)
 
 - **Project site** (GitHub Pages, from the `docs/` folder on `main`): changes go live when you push changes to `docs/`.
-  To refresh the reports: `python -m pytest --html=docs/report/index.html --self-contained-html --cov=app --cov-report=html:docs/coverage`,
-  then delete `docs/coverage/.gitignore` (coverage writes one that hides the report from git).
+  To refresh the reports on the site:
+  ```powershell
+  # API & rules report + coverage (no running app needed)
+  python -m pytest tests/api tests/rules --html=docs/report/index.html --self-contained-html --cov=app --cov-report=html:docs/coverage
+  del docs\coverage\.gitignore        # coverage writes one that hides the report from git
+  # live UI + BE run (start the app first: uvicorn app.main:app --reload)
+  python run_tests.py --be --ui --report docs/report/live.html
+  ```
 - **Live app** (Render, `render.yaml`): auto-deploy is off. To update it, push, then press **Manual Deploy** in the Render dashboard.
