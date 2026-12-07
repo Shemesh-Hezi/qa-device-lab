@@ -3,6 +3,18 @@
 {% set active = 'devices' %}
 {% block title %}Devices{% endblock %}
 {% block body %}
+{% macro sort_th(key, label, extra_class='') -%}
+  {%- set asc = sort == key -%}{%- set desc = sort == '-' ~ key -%}
+  <th class="sortable {{ extra_class }} {{ 'sorted' if asc or desc }}" aria-sort="{{ 'ascending' if asc else 'descending' if desc else 'none' }}">
+    <a href="/?status={{ f.status }}&platform={{ f.platform }}&q={{ f.q | urlencode }}&per_page={{ per_page }}&sort={{ '-' ~ key if asc else key }}"
+       data-testid="sort-{{ key }}" title="Sort by {{ label }}{{ ' (Z→A)' if asc else ' (A→Z)' }}">
+      {{ label }}
+      <span class="sort-arrows" aria-hidden="true">
+        <svg class="up {{ 'on' if asc }}" width="8" height="5" viewBox="0 0 8 5"><path d="M4 0 8 5H0z"/></svg>
+        <svg class="down {{ 'on' if desc }}" width="8" height="5" viewBox="0 0 8 5"><path d="M4 5 0 0h8z"/></svg>
+      </span>
+    </a></th>
+{%- endmacro %}
 <main class="page">
   <div class="page-head">
     <div>
@@ -45,42 +57,102 @@
     </button>
   </div>
 
-  <div class="count-label" data-testid="result-count">{{ total }} device{{ '' if total == 1 else 's' }}</div>
-  <div class="card">
-    <table class="table" data-testid="devices-table">
+  <div class="count-label" data-testid="result-count">{{ total }} device{{ '' if total == 1 else 's' }}<span class="sel-count" id="sel-count" data-testid="selected-count"></span></div>
+  {% set qs = 'status=' ~ f.status ~ '&platform=' ~ f.platform ~ '&q=' ~ (f.q | urlencode) ~ '&sort=' ~ sort %}
+  <div class="card grid-card">
+    <div class="table-scroll">
+    <table class="table grid" data-testid="devices-table">
       <thead><tr>
-        <th>Device</th><th>OS</th><th class="hide-sm">Serial</th><th class="hide-sm">Location</th>
-        <th>Status</th><th>Holder / booked by</th><th></th>
+        <th class="col-check"><input type="checkbox" class="cb" id="select-all" aria-label="Select all devices" data-testid="select-all"></th>
+        <th class="col-exp"></th>
+        {{ sort_th('name', 'Device') }}{{ sort_th('os', 'OS') }}{{ sort_th('serial', 'Serial', 'hide-sm') }}
+        {{ sort_th('location', 'Location', 'hide-sm') }}{{ sort_th('status', 'Status') }}{{ sort_th('holder', 'Holder / booked by') }}
       </tr></thead>
       <tbody>
       {% for d in devices %}
-        <tr class="row-link" onclick="location.href='/devices/{{ d.id }}/view'" data-testid="device-row" data-device-id="{{ d.id }}">
-          <td><div class="dev"><span class="dev-icon">{{ phone_icon(16) }}</span>
-            <div><div class="dev-name" data-testid="device-name">{{ d.name }}</div><div class="small">{{ d.model }}</div></div></div></td>
-          <td>{{ d.platform }} {{ d.os_version }}</td>
+        <tr class="row-link {{ 'alt' if loop.index is even }}" onclick="location.href='/devices/{{ d.id }}/view'"
+            data-testid="device-row" data-device-id="{{ d.id }}">
+          <td class="col-check" onclick="event.stopPropagation()"><input type="checkbox" class="cb row-cb" aria-label="Select {{ d.name }}" data-testid="row-select"></td>
+          <td class="col-exp" onclick="event.stopPropagation()">
+            <button class="exp-btn" onclick="toggleRow(this, {{ d.id }})" aria-expanded="false" aria-label="Show details" data-testid="expand-row">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 6 6 6-6 6"/></svg>
+            </button></td>
+          <td><a class="dev-name" href="/devices/{{ d.id }}/view" data-testid="device-name">{{ d.name }}</a>
+            <div class="sub">{{ phone_icon(12) }} {{ d.model }}</div></td>
+          <td data-testid="device-os">{{ d.platform }} {{ d.os_version }}</td>
           <td class="mono hide-sm">{{ d.serial_number }}</td>
           <td class="hide-sm">{{ d.location or '–' }}</td>
           <td>{{ status_badge(d) }}</td>
-          <td>{% if d.holder %}<div>{{ d.holder }}</div><div class="small">due {{ when(d.due_at) }}</div>{% elif d.booked_by %}<div>{{ d.booked_by }}</div><div class="small">booked until {{ when(d.booked_until) }}</div>{% else %}<span class="small">–</span>{% endif %}
-            {% if d.next_booking_at %}<div class="small next-small" data-testid="next-booking">next: {{ d.next_booking_by }}, {{ when(d.next_booking_at) }}</div>{% endif %}</td>
-          <td class="chev">›</td>
+          <td>{% set who = d.holder or d.booked_by %}
+            {% if who %}{% set hav = who | avatar %}
+              <div class="person"><span class="avatar-sm av-{{ hav.color }}">{{ hav.initials }}</span>
+                <div class="person-txt"><div class="who">{{ who }}</div>
+                  <div class="sub">{% if d.holder %}due {{ when(d.due_at) }}{% else %}booked until {{ when(d.booked_until) }}{% endif %}</div></div></div>
+            {% elif not d.next_booking_at %}<span class="muted-dash">–</span>{% endif %}
+            {% if d.next_booking_at %}<div class="sub next-small" data-testid="next-booking">next: {{ d.next_booking_by }}, {{ when(d.next_booking_at) }}</div>{% endif %}</td>
+        </tr>
+        <tr class="detail-row {{ 'alt' if loop.index is even }}" id="detail-{{ d.id }}" hidden data-testid="device-details-row">
+          <td></td><td></td>
+          <td colspan="2" class="under-name">
+            <div class="kv-item"><span class="k">Serial</span>{{ d.serial_number }}</div>
+            <div class="kv-item"><span class="k">Notes</span>{{ d.notes or '–' }}</div></td>
+          <td class="hide-sm"><div class="kv-item"><span class="k">Added</span>{{ when(d.created_at) }}</div></td>
+          <td class="hide-sm"><div class="kv-item"><span class="k">Location</span>{{ d.location or '–' }}</div></td>
+          <td></td>
+          <td><div class="kv-item"><span class="k">Next booking</span>{% if d.next_booking_at %}{{ d.next_booking_by }}, {{ when(d.next_booking_at) }}{% else %}–{% endif %}</div>
+            <a class="btn btn-sm" href="/devices/{{ d.id }}/view" data-testid="open-device">Open device page ›</a></td>
         </tr>
       {% else %}
-        <tr><td colspan="7" class="empty" data-testid="empty-state">No devices match these filters.</td></tr>
+        <tr><td colspan="8" class="empty" data-testid="empty-state">No devices match these filters.</td></tr>
       {% endfor %}
       </tbody>
     </table>
+    </div>
+    <div class="grid-footer" data-testid="pager" data-pages="{{ pages }}">
+      <div class="gf-left">
+        <span data-testid="showing">Showing {{ first }}–{{ last }} of {{ total }} device{{ '' if total == 1 else 's' }}</span>
+        <select class="per-page" onchange="location.href='/?{{ qs }}&per_page=' + this.value" aria-label="Devices per page" data-testid="per-page">
+          {% for n in per_page_options %}<option value="{{ n }}" {{ 'selected' if n == per_page }}>{{ n }} / page</option>{% endfor %}
+        </select>
+      </div>
+      <div class="gf-pages">
+        {% set base = '/?' ~ qs ~ '&per_page=' ~ per_page ~ '&page=' %}
+        <a class="pg {{ 'off' if page == 1 }}" href="{{ base }}1" aria-label="First page" data-testid="page-first">«</a>
+        <a class="pg {{ 'off' if page == 1 }}" href="{{ base }}{{ page - 1 }}" aria-label="Previous page" data-testid="page-prev">‹</a>
+        <span class="pg on" data-testid="page-current">{{ page }}</span>
+        <a class="pg {{ 'off' if page == pages }}" href="{{ base }}{{ page + 1 }}" aria-label="Next page" data-testid="page-next">›</a>
+        <a class="pg {{ 'off' if page == pages }}" href="{{ base }}{{ pages }}" aria-label="Last page" data-testid="page-last">»</a>
+      </div>
+      <form class="gf-right" onsubmit="event.preventDefault(); location.href='{{ base }}' + (this.p.value || 1)">
+        <label for="goto">Go to page</label>
+        <input class="input goto" id="goto" name="p" type="number" min="1" max="{{ pages }}" data-testid="goto-page">
+        <span>of {{ pages }}</span>
+        <button class="link-btn go" data-testid="goto-submit">Go</button>
+      </form>
+    </div>
   </div>
-  {% if pages > 1 %}
-  <div class="pager" data-testid="pager">
-    <span>Page {{ page }} of {{ pages }}</span>
-    <span>
-      {% set qs = 'status=' ~ f.status ~ '&platform=' ~ f.platform ~ '&q=' ~ (f.q | urlencode) %}
-      {% if page > 1 %}<a class="btn btn-sm" href="/?{{ qs }}&page={{ page - 1 }}">‹ Prev</a>{% endif %}
-      {% if page < pages %}<a class="btn btn-sm" href="/?{{ qs }}&page={{ page + 1 }}">Next ›</a>{% endif %}
-    </span>
-  </div>
-  {% endif %}
+<script>
+function toggleRow(btn, id) {
+  const row = document.getElementById("detail-" + id);
+  row.hidden = !row.hidden;
+  btn.setAttribute("aria-expanded", String(!row.hidden));
+  btn.classList.toggle("open", !row.hidden);
+}
+(function selection() {
+  const all = document.getElementById("select-all");
+  const boxes = () => [...document.querySelectorAll(".row-cb")];
+  const label = document.getElementById("sel-count");
+  const update = () => {
+    const n = boxes().filter(b => b.checked).length;
+    label.textContent = n ? ` · ${n} selected` : "";
+    all.checked = n > 0 && n === boxes().length;
+    all.indeterminate = n > 0 && n < boxes().length;
+    boxes().forEach(b => b.closest("tr").classList.toggle("selected", b.checked));
+  };
+  all.addEventListener("change", () => { boxes().forEach(b => (b.checked = all.checked)); update(); });
+  boxes().forEach(b => b.addEventListener("change", update));
+})();
+</script>
 </main>
 {% set d = None %}
 {% include "_device_form.html" %}

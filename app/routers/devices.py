@@ -13,7 +13,8 @@ from app.services import loans as loan_service
 
 router = APIRouter(prefix="/devices", tags=["devices"], dependencies=[Depends(get_current_user)])
 
-SortValue = Literal["name", "-name", "created_at", "-created_at", "os_version", "-os_version", "status"]
+SortValue = Literal["name", "-name", "os", "-os", "serial", "-serial", "location", "-location", "status", "-status",
+                    "holder", "-holder", "created_at", "-created_at", "os_version", "-os_version"]
 
 
 @router.get("", response_model=DevicePage)

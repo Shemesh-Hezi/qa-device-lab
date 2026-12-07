@@ -254,3 +254,39 @@ def test_serial_can_be_reused_after_delete(client, db):
     device = make_device(db, serial_number="REUSE-0001")
     client.delete(f"/devices/{device.id}")
     assert client.post("/devices", json=device_payload(serial_number="REUSE-0001")).status_code == 201
+
+
+# ---------- sorting (column headers in the UI use these) ----------
+
+@pytest.mark.parametrize("sort, field", [("serial", "serial_number"), ("location", "location"), ("status", "status")])
+def test_sort_ascending_and_descending(client, db, sort, field):
+    make_device(db, serial_number="SRT-B", location="Shelf B", status="broken")
+    make_device(db, serial_number="SRT-A", location="Shelf A", status="available")
+    make_device(db, serial_number="SRT-C", location="Shelf C", status="retired")
+    up = [d[field] for d in client.get(f"/devices?sort={sort}&include_retired=true").json()["items"]]
+    down = [d[field] for d in client.get(f"/devices?sort=-{sort}&include_retired=true").json()["items"]]
+    assert up == sorted(up) and down == sorted(down, reverse=True) and up == down[::-1]
+
+
+def test_sort_by_os_compares_versions_as_numbers(client, db):
+    for v in ["18.1", "9", "17.6"]:
+        make_device(db, platform="iOS", os_version=v)
+    versions = [d["os_version"] for d in client.get("/devices?sort=os").json()["items"]]
+    assert versions == ["9", "17.6", "18.1"]          # not "17.6", "18.1", "9"
+
+
+def test_sort_by_holder_puts_free_devices_last_both_ways(client, db, tester, tester2):
+    free = make_device(db, name="Free")
+    make_checkout(db, make_device(db, name="Held by dana"), tester2)
+    make_checkout(db, make_device(db, name="Held by hezi"), tester)
+    up = [d["name"] for d in client.get("/devices?sort=holder").json()["items"]]
+    down = [d["name"] for d in client.get("/devices?sort=-holder").json()["items"]]
+    assert up == ["Held by dana", "Held by hezi", "Free"]
+    assert down == ["Held by hezi", "Held by dana", "Free"]
+    assert free.id
+
+
+def test_sort_by_holder_includes_running_bookings(client, db, tester2):
+    make_device(db, name="Free")
+    make_booking(db, make_device(db, name="Booked by dana"), tester2, -1, 3)
+    assert client.get("/devices?sort=holder").json()["items"][0]["name"] == "Booked by dana"

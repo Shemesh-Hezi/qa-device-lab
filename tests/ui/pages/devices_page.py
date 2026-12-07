@@ -82,14 +82,14 @@ class DevicesPage:
         return [r.inner_text() for r in self.rows.all()]
 
     def row_os_cells(self) -> list[str]:
-        """Second column, e.g. 'iOS 18.1' or 'Android 14'."""
-        return [r.locator("td").nth(1).inner_text().strip() for r in self.rows.all()]
+        """The OS column, e.g. 'iOS 18.1' or 'Android 14'."""
+        return [r.get_by_test_id("device-os").inner_text().strip() for r in self.rows.all()]
 
     def overdue_badges(self) -> int:
         return self.page.get_by_test_id("overdue-badge").count()
 
     def has_more_pages(self) -> bool:
-        return self.page.get_by_test_id("pager").count() > 0
+        return int(self.page.get_by_test_id("pager").get_attribute("data-pages")) > 1
 
 
 class DeviceForm:

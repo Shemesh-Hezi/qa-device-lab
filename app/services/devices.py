@@ -1,11 +1,11 @@
 """FR-1 Device catalog: create, edit, list, status changes."""
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import Float, cast, exists, func, or_, select
 from sqlalchemy import update as sql_update
 from sqlalchemy.orm import Session
 
 from app.clock import utcnow
 from app.errors import Conflict, NotFound
-from app.models import Booking, Checkout, Device, DeviceStatus
+from app.models import Booking, Checkout, Device, DeviceStatus, User
 from app.schemas.devices import DeviceCreate, DeviceOut, DeviceUpdate, StatusChange
 
 # Allowed manual status changes (check-out / return are separate flows)
@@ -16,12 +16,39 @@ _TRANSITIONS = {
     DeviceStatus.RETIRED: set(),          # final
 }
 
-SORTS = {
-    "name": func.lower(Device.name).asc(), "-name": func.lower(Device.name).desc(),
-    "created_at": Device.created_at.asc(), "-created_at": Device.created_at.desc(),
-    "os_version": Device.os_version.asc(), "-os_version": Device.os_version.desc(),
-    "status": Device.status.asc(),
+def _holder_name():
+    """Who has the device now, or whose booking is running now (for sorting the Holder column)."""
+    now = utcnow()
+    holder = (select(User.username).join(Checkout, Checkout.user_id == User.id)
+              .where(Checkout.device_id == Device.id, Checkout.returned_at.is_(None))
+              .limit(1).scalar_subquery())
+    booked = (select(User.username).join(Booking, Booking.user_id == User.id)
+              .where(Booking.device_id == Device.id, Booking.status == "active",
+                     Booking.start_at <= now, Booking.end_at > now)
+              .limit(1).scalar_subquery())
+    return func.lower(func.coalesce(holder, booked))
+
+
+# Sort keys accepted by the list (UI column headers and ?sort= in the API). "-key" = descending.
+SORT_COLUMNS = {
+    "name": lambda: [func.lower(Device.name)],
+    "os": lambda: [Device.platform, cast(Device.os_version, Float), Device.os_version],
+    "serial": lambda: [Device.serial_number],
+    "location": lambda: [func.lower(Device.location)],
+    "status": lambda: [Device.status],
+    "holder": lambda: [_holder_name()],
+    "created_at": lambda: [Device.created_at],
+    "os_version": lambda: [cast(Device.os_version, Float), Device.os_version],
 }
+SORT_KEYS = [k for c in SORT_COLUMNS for k in (c, f"-{c}")]
+
+
+def _order_by(sort: str) -> list:
+    desc = sort.startswith("-")
+    cols = SORT_COLUMNS[sort.lstrip("-")]()
+    # empty values (no location, nobody holding it) always go last, in both directions
+    return [(c.desc() if desc else c.asc()).nulls_last() for c in cols]
+
 
 
 def get(db: Session, device_id: int) -> Device:
@@ -160,7 +187,7 @@ def search(db: Session, *, status: str | None = None, platform: str | None = Non
         query = query.where(or_(Device.name.ilike(like), Device.model.ilike(like),
                                 Device.serial_number.ilike(like), Device.os_version.ilike(like)))
     total = db.scalar(select(func.count()).select_from(query.subquery()))
-    rows = db.scalars(query.order_by(SORTS[sort], Device.id)
+    rows = db.scalars(query.order_by(*_order_by(sort), Device.id)
                       .offset((page - 1) * page_size).limit(page_size)).all()
     return list(rows), total
 

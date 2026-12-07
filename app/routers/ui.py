@@ -18,6 +18,22 @@ from app.services import loans as loan_service
 router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory=Path(__file__).resolve().parent.parent / "templates")
 
+PER_PAGE_OPTIONS = (20, 50, 100)
+_AVATAR_COLORS = 6   # .av-0 .. .av-5 in app.css
+
+
+def _avatar(text: str) -> dict:
+    """Initials + a stable colour for a round avatar: 'Galaxy S24' -> 'GS', 'iPhone 15 #1' -> 'IP', 'dana' -> 'DA'."""
+    words = [w for w in (text or "?").replace("#", " ").split() if w]
+    if len(words) > 1 and words[1][0].isalpha():
+        initials = words[0][0] + words[1][0]
+    else:                                   # 'iPhone 15', 'Pixel 9', 'dana': first two letters
+        initials = words[0][:2]
+    return {"initials": initials.upper(), "color": sum(map(ord, text or "")) % _AVATAR_COLORS}
+
+
+templates.env.filters["avatar"] = _avatar
+
 STATUS_TABS = [("", "All"), ("available", "Available"), ("booked", "Booked"), ("checked_out", "Checked out"),
                ("broken", "Broken"), ("retired", "Retired")]
 
@@ -39,20 +55,27 @@ def login_page(request: Request, db: Session = Depends(get_db)):
 
 @router.get("/", response_class=HTMLResponse)
 def devices_page(request: Request, status: str = "", platform: str = "", q: str = "",
-                 page: int = 1, db: Session = Depends(get_db)):
+                 page: int = 1, per_page: int = 20, sort: str = "name", db: Session = Depends(get_db)):
     user = _user_or_redirect(request, db)
     if not user:
         return RedirectResponse("/login", status_code=303)
     status = status if status in dict(STATUS_TABS) else ""
     platform = platform if platform in ("iOS", "Android") else ""
-    page = max(page, 1)
+    per_page = per_page if per_page in PER_PAGE_OPTIONS else PER_PAGE_OPTIONS[0]
+    sort = sort if sort in device_service.SORT_KEYS else "name"
+    _, total = device_service.search(db, status=status or None, platform=platform or None,
+                                     q=q or None, page=1, page_size=1)
+    pages = max((total + per_page - 1) // per_page, 1)
+    page = min(max(page, 1), pages)
     rows, total = device_service.search(db, status=status or None, platform=platform or None,
-                                        q=q or None, page=page, page_size=20)
+                                        q=q or None, page=page, page_size=per_page, sort=sort)
+    first = (page - 1) * per_page + 1 if total else 0
     return _page(request, "devices.html", user,
                  devices=[device_service.to_out(db, d) for d in rows], total=total,
-                 page=page, pages=max((total + 19) // 20, 1),
+                 page=page, pages=pages, per_page=per_page, per_page_options=PER_PAGE_OPTIONS,
+                 first=first, last=min(page * per_page, total),
                  counts=device_service.counts(db), tabs=STATUS_TABS,
-                 f={"status": status, "platform": platform, "q": q})
+                 sort=sort, f={"status": status, "platform": platform, "q": q})
 
 
 @router.get("/devices/{device_id}/view", response_class=HTMLResponse)
