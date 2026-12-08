@@ -1,8 +1,9 @@
 """UI tests: admin-only features (BR-10).
 
 Testers (hezi-qa, dana-qa) see 'New device', the delete X and 'Retire' greyed out, with an
-'Admin feature' tooltip. The admin can delete a device after confirming 'Are you sure?'.
-Mark broken stays open to everyone.
+'Admin feature' tooltip, but can edit a device and mark it broken.
+The admin has all three buttons enabled, can retire a device, and can delete one after
+confirming 'Are you sure?' (adding a device as admin is in test_03_add_device.py).
 """
 import uuid
 
@@ -140,3 +141,70 @@ def test_admin_delete_then_yes_deletes_device(admin_page, ui, record, scratch_de
     expect(admin_page.get_by_test_id("device-row").filter(has_text=name)).to_have_count(0)
     assert admin_page.context.request.get(f"/devices/{scratch_device['id']}").status == 404
     record.actual("'Device deleted' shown; device gone (API 404)")
+
+
+# ------------------------------------------------------------------------------
+# TEST 27: Tester edits a device
+# Steps:    as the tester, open a device, click Edit, change location, Save changes
+# Expected: 'Device updated' message; the page shows the new location
+# ------------------------------------------------------------------------------
+def test_tester_can_edit_device(logged_in_page, ui, record, scratch_device):
+    """Tester: editing a device works (edit is open to every user)"""
+    new_location = f"Edited shelf {uuid.uuid4().hex[:4].upper()}"
+    record.expect("'Edit' is enabled for the tester")
+    record.expect(f"After Save: 'Device updated' and location '{new_location}'")
+    record.note(f"Logged in as {ui['user']}")
+
+    page = logged_in_page
+    page.goto(f"/devices/{scratch_device['id']}/view")
+    page.get_by_test_id("edit-device").click()
+    page.get_by_test_id("field-location").fill(new_location)
+    page.get_by_test_id("device-save").click()
+    expect(page.get_by_text("Device updated")).to_be_visible()
+    expect(page.get_by_test_id("detail-location")).to_have_text(new_location)
+    record.actual(f"'Device updated' shown; location is now '{new_location}'")
+
+
+# ------------------------------------------------------------------------------
+# TEST 28: Admin sees all admin buttons enabled
+# Steps:    log in as admin, check 'New device', the delete X and 'Retire'
+# Expected: none is disabled, none has the 'Admin feature' tooltip
+# ------------------------------------------------------------------------------
+def test_admin_sees_admin_buttons_enabled(admin_page, ui, record, scratch_device):
+    """Admin: 'New device', delete X and 'Retire' are enabled, with no tooltip"""
+    record.expect("'New device', delete X and 'Retire' are enabled")
+    record.expect("No 'Admin feature' tooltip on them")
+    record.note(f"Logged in as {ui['admin_user']}")
+
+    devices = DevicesPage(admin_page, ui["base_url"])
+    devices.search(scratch_device["serial_number"])
+    buttons = {"New device": devices.new_device_button, "Delete X": devices.delete_button(scratch_device["name"])}
+    for label, button in buttons.items():
+        expect(button).to_be_enabled()
+        expect(button).not_to_have_attribute("aria-disabled", "true")
+        assert devices.tooltip_of(button) == "", f"{label} has a tooltip"
+    admin_page.goto(f"/devices/{scratch_device['id']}/view")
+    retire = admin_page.get_by_test_id("retire")
+    expect(retire).to_be_enabled()
+    expect(retire).not_to_have_attribute("aria-disabled", "true")
+    record.actual("All three enabled, no tooltip")
+
+
+# ------------------------------------------------------------------------------
+# TEST 29: Admin retires a device
+# Steps:    as admin, open a device, click Retire, accept the browser confirm
+# Expected: 'Device retired' message; status badge shows Retired
+# ------------------------------------------------------------------------------
+def test_admin_can_retire_device(admin_page, ui, record, scratch_device):
+    """Admin: Retire works and the device becomes Retired"""
+    record.expect("'Device retired' message")
+    record.expect("Status badge shows 'Retired'; API status 'retired'")
+
+    page = admin_page
+    page.goto(f"/devices/{scratch_device['id']}/view")
+    page.once("dialog", lambda dialog: dialog.accept())        # "Retire this device? ..."
+    page.get_by_test_id("retire").click()
+    expect(page.get_by_text("Device retired")).to_be_visible()
+    expect(page.get_by_test_id("status-badge").first).to_contain_text("Retired")
+    assert page.context.request.get(f"/devices/{scratch_device['id']}").json()["status"] == "retired"
+    record.actual("'Device retired' shown; status Retired")

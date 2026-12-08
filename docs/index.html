@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QA Device Lab · Hezi Shemesh</title>
-  <meta name="description" content="QA Device Lab: a FastAPI app for checking out and booking shared test devices, with 204 automated tests across three layers: API and rules, live REST API, and Playwright UI. A QA portfolio project by Hezi Shemesh.">
+  <meta name="description" content="QA Device Lab: a FastAPI app for checking out and booking shared test devices, with 236 automated tests across three layers: API and rules, live REST API, and Playwright UI. A QA portfolio project by Hezi Shemesh.">
   <meta property="og:title" content="QA Device Lab · Hezi Shemesh">
-  <meta property="og:description" content="A real app built to show how I test: 204 automated tests (API, live REST, Playwright UI), 93% coverage.">
+  <meta property="og:description" content="A real app built to show how I test: 236 automated tests (API, live REST, Playwright UI), 92% coverage.">
   <meta property="og:image" content="img/devices.png">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23d6246e'/><rect x='8' y='4' width='8' height='16' rx='2' fill='none' stroke='white' stroke-width='2'/></svg>">
   <style>
@@ -158,9 +158,9 @@
       The live app runs on a free server: the first load can take about a minute, and the demo data resets on its own.</p>
 
     <div class="stats">
-      <div class="stat"><b>204</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>236</b><span>automated tests, all passing</span></div>
       <div class="stat"><b>3</b><span>test layers: API &amp; rules · live REST API · Playwright UI</span></div>
-      <div class="stat"><b>93%</b><span>code coverage</span></div>
+      <div class="stat"><b>92%</b><span>code coverage</span></div>
       <div class="stat"><b>10</b><span>business rules, each with its own tests</span></div>
     </div>
 
@@ -204,14 +204,14 @@
     <table>
       <thead><tr><th>Layer</th><th>Tests</th><th>Tool</th><th>What it covers</th><th>How it runs</th></tr></thead>
       <tbody>
-        <tr><td class="id">API &amp; business rules</td><td><b>167</b></td><td>pytest + FastAPI TestClient</td>
+        <tr><td class="id">API &amp; business rules</td><td><b>183</b></td><td>pytest + FastAPI TestClient</td>
           <td>Every endpoint (positive, negative, boundary, validation, auth) and one section per rule, named by rule ID
             (<code>test_br02_fourth_checkout_is_rejected</code>)</td><td>In-process, fresh in-memory DB per test, ~15 s</td></tr>
-        <tr><td class="id">Live REST API</td><td><b>16</b></td><td>pytest + httpx</td>
+        <tr><td class="id">Live REST API</td><td><b>24</b></td><td>pytest + httpx</td>
           <td>Like a Postman collection over real HTTP: get all / one, add (201), missing fields (422), filter by status and platform,
-            delete (200), duplicate (409). Cleans up every device it adds</td><td>Against a running app: <code>run_tests.py --be</code></td></tr>
-        <tr><td class="id">UI end-to-end</td><td><b>21</b></td><td>Playwright + Page Objects</td>
-          <td>Login (wrong user, wrong password, success), search, status tabs, summary cards, platform filter, Clear, add device (Cancel / Save)</td>
+            delete (200), duplicate (409). Roles: a tester gets 403 on add / delete / retire but can edit and mark broken; the admin can do all three. Cleans up every device it adds</td><td>Against a running app: <code>run_tests.py --be</code></td></tr>
+        <tr><td class="id">UI end-to-end</td><td><b>29</b></td><td>Playwright + Page Objects</td>
+          <td>Login (wrong user, wrong password, success), search, status tabs, summary cards, platform filter, Clear, add device (Cancel / Save). Roles: a tester sees New device, delete and Retire greyed out with an "Admin feature" tooltip and can edit a device; the admin deletes (Are you sure? Yes / No) and retires</td>
           <td>In a real browser: <code>run_tests.py --ui</code>, headless or <code>--headed</code></td></tr>
       </tbody>
     </table>
@@ -284,6 +284,7 @@
         <tr><td class="id">BR-7</td><td>A loan past its due date is flagged overdue</td><td><code>is_overdue: true</code></td></tr>
         <tr><td class="id">BR-8</td><td>Serial numbers are unique (case-insensitive)</td><td><code>409 DUPLICATE_SERIAL</code></td></tr>
         <tr><td class="id">BR-9</td><td>Only a device that was never checked out or booked can be deleted; otherwise retire it</td><td><code>409 DEVICE_HAS_HISTORY</code></td></tr>
+        <tr><td class="id">BR-10</td><td>Only an admin can add, delete or retire a device. Testers can edit and mark broken / fixed</td><td><code>403 ADMIN_ONLY</code></td></tr>
         <tr><td class="id">FR-4</td><td>During someone's booked slot the device is <b>Booked</b> and only they can check it out</td><td><code>409 DEVICE_BOOKED</code></td></tr>
       </tbody>
     </table>
@@ -309,9 +310,9 @@
     <h2>Reports</h2>
     <p class="section-lead">Generated from real test runs.</p>
     <div class="reports reports-4">
-      <a class="report" href="report/live.html"><b>Live run: UI + REST API</b><span>The 37 Playwright and live API tests: summary per suite, then expected / actual / comment for each test.</span><span class="go">Open report →</span></a>
-      <a class="report" href="report/index.html"><b>API &amp; rules report</b><span>All 167 in-process tests with results and timings (pytest-html).</span><span class="go">Open report →</span></a>
-      <a class="report" href="coverage/index.html"><b>Coverage report</b><span>93% overall, line by line for every module.</span><span class="go">Open coverage →</span></a>
+      <a class="report" href="report/live.html"><b>Live run: UI + REST API</b><span>The 53 Playwright and live API tests: summary per suite, then expected / actual / comment for each test.</span><span class="go">Open report →</span></a>
+      <a class="report" href="report/index.html"><b>API &amp; rules report</b><span>All 183 in-process tests with results and timings (pytest-html).</span><span class="go">Open report →</span></a>
+      <a class="report" href="coverage/index.html"><b>Coverage report</b><span>92% overall, line by line for every module.</span><span class="go">Open coverage →</span></a>
       <a class="report" href="https://github.com/Shemesh-Hezi/qa-device-lab/blob/main/docs/traceability.md"><b>Traceability matrix</b><span>Each requirement and rule mapped to the tests that cover it.</span><span class="go">Open matrix →</span></a>
     </div>
   </section>
@@ -323,7 +324,7 @@
       <span class="chip">Pydantic v2</span><span class="chip">Jinja2</span><span class="chip">pytest</span><span class="chip">freezegun</span>
       <span class="chip">Playwright</span><span class="chip">httpx</span><span class="chip">pytest-html</span><span class="chip">pytest-cov</span><span class="chip">ruff</span>
     </div>
-    <p class="section-lead" style="margin-top:22px"><b>Next (Phase 2):</b> JWT login with Admin/Tester roles, audit history, CSV export,
+    <p class="section-lead" style="margin-top:22px"><b>Next (Phase 2):</b> JWT login, audit history, CSV export,
       Docker, GitHub Actions CI running all three test layers, and performance tests.</p>
   </section>
 </main>

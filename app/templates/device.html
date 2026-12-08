@@ -29,7 +29,7 @@
           <div><div class="k">Serial</div><div class="v mono" data-testid="detail-serial">{{ d.serial_number }}</div></div>
           <div><div class="k">Platform</div><div class="v">{{ d.platform }}</div></div>
           <div><div class="k">OS version</div><div class="v">{{ d.os_version }}</div></div>
-          <div><div class="k">Location</div><div class="v">{{ d.location or '–' }}</div></div>
+          <div><div class="k">Location</div><div class="v" data-testid="detail-location">{{ d.location or '–' }}</div></div>
           <div><div class="k">Holder</div><div class="v" data-testid="detail-holder">{{ d.holder or '–' }}</div></div>
           <div><div class="k">Due back</div><div class="v" data-testid="detail-due">{{ when(d.due_at) }}</div></div>
           <div><div class="k">Added</div><div class="v">{{ when(d.created_at) }}</div></div>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QA Device Lab · BE + UI test report · 2026-12-07 13:43</title>
+<title>QA Device Lab · BE + UI test report · 2026-12-08 16:04</title>
 <style>
   :root { --line:#e7e7ec; --ink:#1b1d29; --muted:#6b7080; --accent:#d6246e;
            --ok:#1f8a5b; --ok-soft:#e7f6ee; --bad:#c93636; --bad-soft:#fdecec; --gray:#f0f0f3; }
@@ -40,22 +40,22 @@
   <h2>1. Summary</h2>
   <div class="grid">
     <table class="info">
-      <tr><td>Number of tests</td><td><b>37</b></td></tr>
-      <tr><td>Date / time of run</td><td>Monday, 07 Dec 2026, 13:43:43</td></tr>
-      <tr><td>Duration</td><td>12.1 seconds</td></tr>
-      <tr><td>Run by</td><td>hezi <span class="muted">on Windows 11</span></td></tr>
-      <tr><td>App user</td><td>hezi</td></tr>
-      <tr><td>Browser</td><td>Chromium 159.0.8154.6 (headless)</td></tr>
-      <tr><td>Tested URL</td><td>http://127.0.0.1:8000</td></tr>
+      <tr><td>Number of tests</td><td><b>53</b></td></tr>
+      <tr><td>Date / time of run</td><td>Tuesday, 08 Dec 2026, 16:04:52</td></tr>
+      <tr><td>Duration</td><td>16.5 seconds</td></tr>
+      <tr><td>Run by</td><td>root <span class="muted">on Linux 6.18.44-fc-v1362</span></td></tr>
+      <tr><td>App user</td><td>hezi-qa (tester), admin (admin)</td></tr>
+      <tr><td>Browser</td><td>Chromium 158.0.8127.88 (headless)</td></tr>
+      <tr><td>Tested URL</td><td>http://127.0.0.1:8010</td></tr>
     </table>
     <div>
       <table class="counts">
         <tr><th>Suite</th><th class="n">Passed</th><th class="n">Failed</th><th class="n">Skipped</th><th class="n">Total</th><th class="n">Pass rate</th></tr>
-        <tr><td>BE tests (REST API)</td><td class="n">16</td><td class="n">0</td>
-            <td class="n">0</td><td class="n"><b>16</b></td><td class="n">100%</td></tr><tr><td>UI tests (Playwright)</td><td class="n">21</td><td class="n">0</td>
-            <td class="n">0</td><td class="n"><b>21</b></td><td class="n">100%</td></tr>
-        <tr class="total"><td>All tests</td><td class="n">37</td><td class="n">0</td>
-          <td class="n">0</td><td class="n">37</td><td class="n">100%</td></tr>
+        <tr><td>BE tests (REST API)</td><td class="n">24</td><td class="n">0</td>
+            <td class="n">0</td><td class="n"><b>24</b></td><td class="n">100%</td></tr><tr><td>UI tests (Playwright)</td><td class="n">29</td><td class="n">0</td>
+            <td class="n">0</td><td class="n"><b>29</b></td><td class="n">100%</td></tr>
+        <tr class="total"><td>All tests</td><td class="n">53</td><td class="n">0</td>
+          <td class="n">0</td><td class="n">53</td><td class="n">100%</td></tr>
       </table>
       <div class="bar"><span class="p" style="width:100.0%"></span>
         <span class="f" style="width:0.0%"></span></div>
@@ -71,7 +71,7 @@
           <td><b>GET all devices returns 200 and a list of complete device records</b><div class="node">tests/be/test_01_devices_api.py::test_get_all_devices</div></td>
           <td>HTTP 200<br>Body has items, page, page_size, total<br>Every device has all documented fields</td>
           <td>HTTP 200, 12 devices on the page, total 12<br>All devices have the documented fields</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.6s</div></td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.2s</div></td>
           <td>GET /devices?page_size=100</td>
         </tr>
         <tr class="passed">
@@ -87,8 +87,8 @@
           <td><b>POST a new device returns 201 Created and the device can be read back</b><div class="node">tests/be/test_01_devices_api.py::test_add_new_device</div></td>
           <td>HTTP 201 Created<br>Response has an id, status &#x27;available&#x27;, same name and serial<br>GET /devices/{id} returns the new device</td>
           <td>HTTP 201, id 14, status &#x27;available&#x27;<br>Read back with GET: OK</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
-          <td>POST /devices  serial BE-7BF7A4<br>The test deletes the device again when it ends</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.2s</div></td>
+          <td>POST /devices  serial BE-83F7BE<br>The test deletes the device again when it ends</td>
         </tr>
         <tr class="passed">
           <td class="num">4</td>
@@ -134,7 +134,7 @@
           <td class="num">9</td>
           <td><b>GET only &#x27;Available&#x27; devices returns 200 and only devices with that status</b><div class="node">tests/be/test_01_devices_api.py::test_get_devices_by_status[Available]</div></td>
           <td>HTTP 200<br>Every device returned has status &#x27;available&#x27;</td>
-          <td>HTTP 200, 7 devices, all &#x27;available&#x27;: iPad Air 11, iPhone 15 #1, iPhone 16 #1, iPhone SE 3, Pixel 8a, UI Test Google Pixel 9 94FF64, Xiaomi 14</td>
+          <td>HTTP 200, 9 devices, all &#x27;available&#x27;: Galaxy A54, iPad Air 11, iPhone 15 #1, iPhone 15 #2, iPhone 16 #1, iPhone SE 3, Pixel 8a, UI Test iPhone 15 8AFFE4, Xiaomi 14</td>
           <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
           <td>GET /devices?status=available</td>
         </tr>
@@ -142,7 +142,7 @@
           <td class="num">10</td>
           <td><b>GET only &#x27;Booked&#x27; devices returns 200 and only devices with that status</b><div class="node">tests/be/test_01_devices_api.py::test_get_devices_by_status[Booked]</div></td>
           <td>HTTP 200<br>Every device returned has status &#x27;booked&#x27;</td>
-          <td>HTTP 200, 1 devices, all &#x27;booked&#x27;: Galaxy A54</td>
+          <td>HTTP 200, 0 devices, all &#x27;booked&#x27; (none right now)</td>
           <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
           <td>GET /devices?status=booked</td>
         </tr>
@@ -150,7 +150,7 @@
           <td class="num">11</td>
           <td><b>GET only &#x27;Checked out&#x27; devices returns 200 and only devices with that status</b><div class="node">tests/be/test_01_devices_api.py::test_get_devices_by_status[Checked out]</div></td>
           <td>HTTP 200<br>Every device returned has status &#x27;checked_out&#x27;</td>
-          <td>HTTP 200, 3 devices, all &#x27;checked_out&#x27;: iPhone 15 #2, iPhone 16 Pro #1, Pixel 9</td>
+          <td>HTTP 200, 2 devices, all &#x27;checked_out&#x27;: iPhone 16 Pro #1, Pixel 9</td>
           <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
           <td>GET /devices?status=checked_out</td>
         </tr>
@@ -166,16 +166,16 @@
           <td class="num">13</td>
           <td><b>GET only iOS devices returns 200 and only iOS devices</b><div class="node">tests/be/test_01_devices_api.py::test_get_devices_by_platform[iOS]</div></td>
           <td>HTTP 200<br>Every device returned has platform &#x27;iOS&#x27;<br>iOS + Android totals = all devices</td>
-          <td>HTTP 200, 6 iOS devices<br>iOS 6 + Android 6 = 12 (all devices)</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
+          <td>HTTP 200, 7 iOS devices<br>iOS 7 + Android 5 = 12 (all devices)</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.1s</div></td>
           <td>GET /devices?platform=iOS</td>
         </tr>
         <tr class="passed">
           <td class="num">14</td>
           <td><b>GET only Android devices returns 200 and only Android devices</b><div class="node">tests/be/test_01_devices_api.py::test_get_devices_by_platform[Android]</div></td>
           <td>HTTP 200<br>Every device returned has platform &#x27;Android&#x27;<br>iOS + Android totals = all devices</td>
-          <td>HTTP 200, 6 Android devices<br>iOS 6 + Android 6 = 12 (all devices)</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
+          <td>HTTP 200, 5 Android devices<br>iOS 7 + Android 5 = 12 (all devices)</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.1s</div></td>
           <td>GET /devices?platform=Android</td>
         </tr>
         <tr class="passed">
@@ -190,9 +190,73 @@
           <td class="num">16</td>
           <td><b>POST exactly the same device twice: the second call returns 409</b><div class="node">tests/be/test_01_devices_api.py::test_add_same_device_twice_is_rejected</div></td>
           <td>1st POST: HTTP 201<br>2nd POST with the same body: HTTP 409, code DUPLICATE_SERIAL, rule BR-8<br>Only one device with that serial exists</td>
-          <td>1st POST: HTTP 201, id 14<br>2nd POST: HTTP 409, DUPLICATE_SERIAL (BR-8): Serial number BE-1300E0 already exists<br>Exactly one device with that serial</td>
+          <td>1st POST: HTTP 201, id 14<br>2nd POST: HTTP 409, DUPLICATE_SERIAL (BR-8): Serial number BE-CD39C6 already exists<br>Exactly one device with that serial</td>
           <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
-          <td>POST /devices twice, serial BE-1300E0</td>
+          <td>POST /devices twice, serial BE-CD39C6</td>
+        </tr>
+        <tr class="passed">
+          <td class="num">17</td>
+          <td><b>Tester adding a device gets 403 (admin feature)</b><div class="node">tests/be/test_02_permissions_api.py::test_tester_cannot_add_device</div></td>
+          <td>HTTP 403, code ADMIN_ONLY, rule BR-10<br>No device is created</td>
+          <td>HTTP 403, ADMIN_ONLY (BR-10): Admin feature: only an admin can do this<br>No device was created</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
+          <td>POST /devices as hezi-qa</td>
+        </tr>
+        <tr class="passed">
+          <td class="num">18</td>
+          <td><b>Tester deleting a device gets 403 (admin feature)</b><div class="node">tests/be/test_02_permissions_api.py::test_tester_cannot_delete_device</div></td>
+          <td>HTTP 403, code ADMIN_ONLY, rule BR-10<br>The device still exists</td>
+          <td>HTTP 403, ADMIN_ONLY (BR-10): Admin feature: only an admin can do this<br>Device still exists</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
+          <td>DELETE /devices/14 as hezi-qa</td>
+        </tr>
+        <tr class="passed">
+          <td class="num">19</td>
+          <td><b>Tester retiring a device gets 403 (admin feature)</b><div class="node">tests/be/test_02_permissions_api.py::test_tester_cannot_retire_device</div></td>
+          <td>HTTP 403, code ADMIN_ONLY, rule BR-10<br>Status stays &#x27;available&#x27;</td>
+          <td>HTTP 403, ADMIN_ONLY (BR-10): Admin feature: only an admin can retire a device<br>Status still &#x27;available&#x27;</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
+          <td>POST /devices/14/status retired, as hezi-qa</td>
+        </tr>
+        <tr class="passed">
+          <td class="num">20</td>
+          <td><b>Tester marking a device broken is allowed (200)</b><div class="node">tests/be/test_02_permissions_api.py::test_tester_can_mark_device_broken</div></td>
+          <td>HTTP 200, status &#x27;broken&#x27;, note saved</td>
+          <td>HTTP 200, status &#x27;broken&#x27;, note &#x27;BE test: cracked&#x27;</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
+          <td>POST /devices/14/status broken, as hezi-qa</td>
+        </tr>
+        <tr class="passed">
+          <td class="num">21</td>
+          <td><b>Admin retiring a device is allowed (200)</b><div class="node">tests/be/test_02_permissions_api.py::test_admin_can_retire_device</div></td>
+          <td>HTTP 200, status &#x27;retired&#x27;</td>
+          <td>HTTP 200, status &#x27;retired&#x27;</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
+          <td>POST /devices/14/status retired, as admin</td>
+        </tr>
+        <tr class="passed">
+          <td class="num">22</td>
+          <td><b>Tester editing a device is allowed (200) and the change is saved</b><div class="node">tests/be/test_02_permissions_api.py::test_tester_can_edit_device</div></td>
+          <td>HTTP 200<br>GET shows location &#x27;BE test shelf Z&#x27; and the new notes</td>
+          <td>HTTP 200; location &#x27;BE test shelf Z&#x27;, notes &#x27;Edited by the tester&#x27;</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
+          <td>PATCH /devices/14 as hezi-qa</td>
+        </tr>
+        <tr class="passed">
+          <td class="num">23</td>
+          <td><b>Admin adding a device is allowed (201)</b><div class="node">tests/be/test_02_permissions_api.py::test_admin_can_add_device</div></td>
+          <td>HTTP 201 Created, device readable with GET</td>
+          <td>HTTP 201, device id 14 readable</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
+          <td>POST /devices as admin</td>
+        </tr>
+        <tr class="passed">
+          <td class="num">24</td>
+          <td><b>Admin deleting a device is allowed (200) and the device is gone</b><div class="node">tests/be/test_02_permissions_api.py::test_admin_can_delete_device</div></td>
+          <td>HTTP 200, then GET returns 404</td>
+          <td>HTTP 200; GET afterwards: 404</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.0s</div></td>
+          <td>DELETE /devices/14 as admin</td>
         </tr></tbody>
   </table>
   <h2>3. UI tests (Playwright)</h2>
@@ -203,24 +267,24 @@
           <td class="num">1</td>
           <td><b>Login with a wrong username shows an error and does not log the user in</b><div class="node">tests/ui/test_01_login.py::test_login_with_wrong_username_shows_error_and_stays_logged_out</div></td>
           <td>Error message: &#x27;Wrong username or password&#x27;<br>Still on the login page<br>Not logged in (API /auth/me returns 401; opening / goes back to /login)</td>
-          <td>Error message shown: &#x27;Wrong username or password&#x27;<br>Page URL: http://127.0.0.1:8000/login<br>Not logged in: /auth/me = 401, and / redirected back to /login</td>
-          <td><span class="pill passed">Passed</span><div class="muted">1.6s</div></td>
-          <td>Username used: nobody_990b57</td>
+          <td>Error message shown: &#x27;Wrong username or password&#x27;<br>Page URL: http://127.0.0.1:8010/login<br>Not logged in: /auth/me = 401, and / redirected back to /login</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.9s</div></td>
+          <td>Username used: nobody_94e06b</td>
         </tr>
         <tr class="passed">
           <td class="num">2</td>
           <td><b>Login with a wrong password shows an error and does not log the user in</b><div class="node">tests/ui/test_01_login.py::test_login_with_wrong_password_shows_error_and_stays_logged_out</div></td>
           <td>Error message: &#x27;Wrong username or password&#x27; (same as for a wrong username)<br>Still on the login page<br>Not logged in</td>
-          <td>Error message shown: &#x27;Wrong username or password&#x27;<br>Page URL: http://127.0.0.1:8000/login<br>Not logged in: /auth/me = 401</td>
+          <td>Error message shown: &#x27;Wrong username or password&#x27;<br>Page URL: http://127.0.0.1:8010/login<br>Not logged in: /auth/me = 401</td>
           <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
           <td>Same message for wrong user and wrong password, so attackers can&#x27;t find valid usernames</td>
         </tr>
         <tr class="passed">
           <td class="num">3</td>
           <td><b>Login with a valid username and password logs the user in</b><div class="node">tests/ui/test_01_login.py::test_login_with_valid_credentials_opens_devices_page</div></td>
-          <td>Redirected to the Devices page (/)<br>Top bar shows the user &#x27;hezi&#x27;<br>Logged in as &#x27;hezi&#x27; (API /auth/me)</td>
-          <td>Page URL: http://127.0.0.1:8000/, heading &#x27;Devices&#x27; visible<br>Top bar user: &#x27;hezi&#x27;<br>/auth/me says: hezi</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.4s</div></td>
+          <td>Redirected to the Devices page (/)<br>Top bar shows the user &#x27;hezi-qa&#x27;<br>Logged in as &#x27;hezi-qa&#x27; (API /auth/me)</td>
+          <td>Page URL: http://127.0.0.1:8010/, heading &#x27;Devices&#x27; visible<br>Top bar user: &#x27;hezi-qa&#x27;<br>/auth/me says: hezi-qa</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.6s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
         <tr class="passed">
@@ -228,7 +292,7 @@
           <td><b>Search by device name shows that device, and only matching devices</b><div class="node">tests/ui/test_02_devices_list.py::test_search_finds_device_by_name</div></td>
           <td>Searching &#x27;Galaxy A54&#x27; shows the device &#x27;Galaxy A54&#x27;<br>Every row in the results contains the search text</td>
           <td>Results (1): Galaxy A54<br>All rows contain the search text</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.4s</div></td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
         <tr class="passed">
@@ -236,31 +300,31 @@
           <td><b>Search with text that matches nothing shows the empty state</b><div class="node">tests/ui/test_02_devices_list.py::test_search_with_no_match_shows_empty_state</div></td>
           <td>No rows in the table<br>Message &#x27;No devices match these filters.&#x27; and count &#x27;0 devices&#x27;</td>
           <td>0 rows, empty-state message shown, count label: &#x27;0 DEVICES&#x27;</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.4s</div></td>
-          <td>Search text: zz-no-such-device-e330a5</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
+          <td>Search text: zz-no-such-device-d233af</td>
         </tr>
         <tr class="passed">
           <td class="num">6</td>
           <td><b>Status tab &#x27;available&#x27; lists only devices with that status</b><div class="node">tests/ui/test_02_devices_list.py::test_status_tab_shows_only_devices_with_that_status[available]</div></td>
-          <td>Tab &#x27;Available&#x27; is selected<br>Every row has the status badge &#x27;Available&#x27;<br>Device count = 7 (the &#x27;Available&#x27; summary card)</td>
-          <td>Tab &#x27;Available&#x27; selected<br>7 rows on the page, all &#x27;Available&#x27;; total 7 matches the card</td>
+          <td>Tab &#x27;Available&#x27; is selected<br>Every row has the status badge &#x27;Available&#x27;<br>Device count = 9 (the &#x27;Available&#x27; summary card)</td>
+          <td>Tab &#x27;Available&#x27; selected<br>9 rows on the page, all &#x27;Available&#x27;; total 9 matches the card</td>
           <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
         <tr class="passed">
           <td class="num">7</td>
           <td><b>Status tab &#x27;booked&#x27; lists only devices with that status</b><div class="node">tests/ui/test_02_devices_list.py::test_status_tab_shows_only_devices_with_that_status[booked]</div></td>
-          <td>Tab &#x27;Booked&#x27; is selected<br>Every row has the status badge &#x27;Booked&#x27;<br>Device count = 1 (the &#x27;Booked&#x27; summary card)</td>
-          <td>Tab &#x27;Booked&#x27; selected<br>1 rows on the page, all &#x27;Booked&#x27;; total 1 matches the card</td>
+          <td>Tab &#x27;Booked&#x27; is selected<br>Every row has the status badge &#x27;Booked&#x27;<br>Device count = 0 (the &#x27;Booked&#x27; summary card)</td>
+          <td>Tab &#x27;Booked&#x27; selected<br>0 devices: empty state shown</td>
           <td><span class="pill passed">Passed</span><div class="muted">0.4s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
         <tr class="passed">
           <td class="num">8</td>
           <td><b>Status tab &#x27;checked_out&#x27; lists only devices with that status</b><div class="node">tests/ui/test_02_devices_list.py::test_status_tab_shows_only_devices_with_that_status[checked_out]</div></td>
-          <td>Tab &#x27;Checked out&#x27; is selected<br>Every row has the status badge &#x27;Checked out&#x27;<br>Device count = 3 (the &#x27;Checked out&#x27; summary card)</td>
-          <td>Tab &#x27;Checked out&#x27; selected<br>3 rows on the page, all &#x27;Checked out&#x27;; total 3 matches the card</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.4s</div></td>
+          <td>Tab &#x27;Checked out&#x27; is selected<br>Every row has the status badge &#x27;Checked out&#x27;<br>Device count = 2 (the &#x27;Checked out&#x27; summary card)</td>
+          <td>Tab &#x27;Checked out&#x27; selected<br>2 rows on the page, all &#x27;Checked out&#x27;; total 2 matches the card</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
         <tr class="passed">
@@ -282,24 +346,24 @@
         <tr class="passed">
           <td class="num">11</td>
           <td><b>Summary card &#x27;available&#x27; opens the list of exactly those devices</b><div class="node">tests/ui/test_02_devices_list.py::test_summary_card_opens_matching_list[available]</div></td>
-          <td>Clicking the &#x27;Available&#x27; card filters the list to status &#x27;available&#x27;<br>The list shows 7 devices (the number on the card), all &#x27;Available&#x27;</td>
-          <td>Opened http://127.0.0.1:8000/?status=available<br>List shows 7 devices, all &#x27;Available&#x27;</td>
+          <td>Clicking the &#x27;Available&#x27; card filters the list to status &#x27;available&#x27;<br>The list shows 9 devices (the number on the card), all &#x27;Available&#x27;</td>
+          <td>Opened http://127.0.0.1:8010/?status=available<br>List shows 9 devices, all &#x27;Available&#x27;</td>
           <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
         <tr class="passed">
           <td class="num">12</td>
           <td><b>Summary card &#x27;booked&#x27; opens the list of exactly those devices</b><div class="node">tests/ui/test_02_devices_list.py::test_summary_card_opens_matching_list[booked]</div></td>
-          <td>Clicking the &#x27;Booked&#x27; card filters the list to status &#x27;booked&#x27;<br>The list shows 1 devices (the number on the card), all &#x27;Booked&#x27;</td>
-          <td>Opened http://127.0.0.1:8000/?status=booked<br>List shows 1 devices, all &#x27;Booked&#x27;</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.4s</div></td>
+          <td>Clicking the &#x27;Booked&#x27; card filters the list to status &#x27;booked&#x27;<br>The list shows 0 devices (the number on the card), all &#x27;Booked&#x27;</td>
+          <td>Opened http://127.0.0.1:8010/?status=booked<br>List shows 0 devices, all &#x27;Booked&#x27;</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
         <tr class="passed">
           <td class="num">13</td>
           <td><b>Summary card &#x27;checked-out&#x27; opens the list of exactly those devices</b><div class="node">tests/ui/test_02_devices_list.py::test_summary_card_opens_matching_list[checked-out]</div></td>
-          <td>Clicking the &#x27;Checked out&#x27; card filters the list to status &#x27;checked_out&#x27;<br>The list shows 3 devices (the number on the card), all &#x27;Checked out&#x27;</td>
-          <td>Opened http://127.0.0.1:8000/?status=checked_out<br>List shows 3 devices, all &#x27;Checked out&#x27;</td>
+          <td>Clicking the &#x27;Checked out&#x27; card filters the list to status &#x27;checked_out&#x27;<br>The list shows 2 devices (the number on the card), all &#x27;Checked out&#x27;</td>
+          <td>Opened http://127.0.0.1:8010/?status=checked_out<br>List shows 2 devices, all &#x27;Checked out&#x27;</td>
           <td><span class="pill passed">Passed</span><div class="muted">0.4s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
@@ -307,23 +371,23 @@
           <td class="num">14</td>
           <td><b>Summary card &#x27;broken&#x27; opens the list of exactly those devices</b><div class="node">tests/ui/test_02_devices_list.py::test_summary_card_opens_matching_list[broken]</div></td>
           <td>Clicking the &#x27;Broken&#x27; card filters the list to status &#x27;broken&#x27;<br>The list shows 1 devices (the number on the card), all &#x27;Broken&#x27;</td>
-          <td>Opened http://127.0.0.1:8000/?status=broken<br>List shows 1 devices, all &#x27;Broken&#x27;</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.4s</div></td>
+          <td>Opened http://127.0.0.1:8010/?status=broken<br>List shows 1 devices, all &#x27;Broken&#x27;</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
         <tr class="passed">
           <td class="num">15</td>
           <td><b>Summary card &#x27;retired&#x27; opens the list of exactly those devices</b><div class="node">tests/ui/test_02_devices_list.py::test_summary_card_opens_matching_list[retired]</div></td>
           <td>Clicking the &#x27;Retired&#x27; card filters the list to status &#x27;retired&#x27;<br>The list shows 1 devices (the number on the card), all &#x27;Retired&#x27;</td>
-          <td>Opened http://127.0.0.1:8000/?status=retired<br>List shows 1 devices, all &#x27;Retired&#x27;</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
+          <td>Opened http://127.0.0.1:8010/?status=retired<br>List shows 1 devices, all &#x27;Retired&#x27;</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.4s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
         <tr class="passed">
           <td class="num">16</td>
           <td><b>Summary card &#x27;Overdue&#x27; opens the checked-out list with that many overdue devices</b><div class="node">tests/ui/test_02_devices_list.py::test_overdue_card_opens_checked_out_list_with_overdue_devices</div></td>
-          <td>Clicking &#x27;Overdue&#x27; opens the Checked out list<br>2 rows carry the &#x27;Overdue&#x27; badge (the number on the card)</td>
-          <td>Checked out list opened, 2 rows marked Overdue</td>
+          <td>Clicking &#x27;Overdue&#x27; opens the Checked out list<br>1 rows carry the &#x27;Overdue&#x27; badge (the number on the card)</td>
+          <td>Checked out list opened, 1 rows marked Overdue</td>
           <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
@@ -331,41 +395,105 @@
           <td class="num">17</td>
           <td><b>Platform filter &#x27;iOS&#x27; lists only iOS devices</b><div class="node">tests/ui/test_02_devices_list.py::test_platform_filter_shows_only_that_platform[iOS]</div></td>
           <td>Dropdown shows &#x27;iOS&#x27;<br>Every row is a iOS device (OS column starts with &#x27;iOS&#x27;)</td>
-          <td>Dropdown = &#x27;iOS&#x27;, 6 rows, all iOS: iOS 18.1, iOS 17.6, iOS 18.1, iOS 18.0, iOS 18.1, iOS 16.7</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.4s</div></td>
+          <td>Dropdown = &#x27;iOS&#x27;, 7 rows, all iOS: iOS 18.1, iOS 17.6, iOS 18.1, iOS 18.0, iOS 18.1, iOS 16.7, iOS 18.1</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
         <tr class="passed">
           <td class="num">18</td>
           <td><b>Platform filter &#x27;Android&#x27; lists only Android devices</b><div class="node">tests/ui/test_02_devices_list.py::test_platform_filter_shows_only_that_platform[Android]</div></td>
           <td>Dropdown shows &#x27;Android&#x27;<br>Every row is a Android device (OS column starts with &#x27;Android&#x27;)</td>
-          <td>Dropdown = &#x27;Android&#x27;, 6 rows, all Android: Android 13, Android 14, Android 14, Android 15, Android 15, Android 14</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.4s</div></td>
+          <td>Dropdown = &#x27;Android&#x27;, 5 rows, all Android: Android 13, Android 14, Android 14, Android 15, Android 14</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
         <tr class="passed">
           <td class="num">19</td>
           <td><b>&#x27;Clear&#x27; after filtering by platform shows all devices again</b><div class="node">tests/ui/test_02_devices_list.py::test_clear_link_removes_platform_filter</div></td>
           <td>&#x27;Clear&#x27; appears after choosing a platform<br>After Clear: dropdown &#x27;All platforms&#x27;, 12 devices again, &#x27;Clear&#x27; hidden</td>
-          <td>Filtered to iOS: 6 devices, &#x27;Clear&#x27; visible<br>After Clear: dropdown &#x27;All platforms&#x27;, 12 devices, &#x27;Clear&#x27; hidden</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
+          <td>Filtered to iOS: 7 devices, &#x27;Clear&#x27; visible<br>After Clear: dropdown &#x27;All platforms&#x27;, 12 devices, &#x27;Clear&#x27; hidden</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.6s</div></td>
           <td><span class="muted">–</span></td>
         </tr>
         <tr class="passed">
           <td class="num">20</td>
           <td><b>Fill in a new random device and click Cancel: the device is not added</b><div class="node">tests/ui/test_03_add_device.py::test_add_device_then_cancel_does_not_add_it</div></td>
-          <td>The &#x27;New device&#x27; form closes<br>No device with serial UI-CE0138 exists afterwards</td>
-          <td>Form closed<br>Search for UI-CE0138 found nothing; total still 12</td>
+          <td>The &#x27;New device&#x27; form closes<br>No device with serial UI-A4537C exists afterwards</td>
+          <td>Form closed<br>Search for UI-A4537C found nothing; total still 12</td>
           <td><span class="pill passed">Passed</span><div class="muted">0.6s</div></td>
-          <td>Random device: UI Test Google Pixel 9 CE0138 (Android 15)</td>
+          <td>Random device: UI Test iPhone 16 Pro A4537C (iOS 18.2)</td>
         </tr>
         <tr class="passed">
           <td class="num">21</td>
           <td><b>Fill in a new random device and click Save: the device is added</b><div class="node">tests/ui/test_03_add_device.py::test_add_device_then_save_adds_it</div></td>
-          <td>Message &#x27;Device added&#x27; and the new device&#x27;s page opens<br>Page shows name &#x27;UI Test Google Pixel 9 237D0E&#x27;, serial UI-237D0E, status Available<br>The device is found when searching the list by its serial</td>
-          <td>Opened http://127.0.0.1:8000/devices/14/view with message &#x27;Device added&#x27;<br>Name &#x27;UI Test Google Pixel 9 237D0E&#x27;, serial UI-237D0E, status Available<br>Found by serial in the list; total went from 12 to 13</td>
-          <td><span class="pill passed">Passed</span><div class="muted">0.9s</div></td>
+          <td>Message &#x27;Device added&#x27; and the new device&#x27;s page opens<br>Page shows name &#x27;UI Test iPad Air 2FEDD5&#x27;, serial UI-2FEDD5, status Available<br>The device is found when searching the list by its serial</td>
+          <td>Opened http://127.0.0.1:8010/devices/14/view with message &#x27;Device added&#x27;<br>Name &#x27;UI Test iPad Air 2FEDD5&#x27;, serial UI-2FEDD5, status Available<br>Found by serial in the list; total went from 12 to 13</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.7s</div></td>
           <td>This test adds a real device to the app under test (name starts with &#x27;UI Test&#x27;)</td>
+        </tr>
+        <tr class="passed">
+          <td class="num">22</td>
+          <td><b>Tester: &#x27;New device&#x27; is greyed out with an &#x27;Admin feature&#x27; tooltip and does nothing</b><div class="node">tests/ui/test_04_admin_features.py::test_tester_sees_new_device_disabled</div></td>
+          <td>&#x27;New device&#x27; is disabled (aria-disabled=true)<br>Hover shows the tooltip &#x27;Admin feature&#x27;<br>Clicking it does not open the form</td>
+          <td>Disabled, tooltip &#x27;Admin feature&#x27;, form stayed closed</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.3s</div></td>
+          <td>Logged in as hezi-qa</td>
+        </tr>
+        <tr class="passed">
+          <td class="num">23</td>
+          <td><b>Tester: the delete X on each row is greyed out with an &#x27;Admin feature&#x27; tooltip</b><div class="node">tests/ui/test_04_admin_features.py::test_tester_sees_delete_disabled</div></td>
+          <td>Every delete X is disabled, tooltip &#x27;Admin feature&#x27;<br>Clicking an X opens no &#x27;Are you sure?&#x27; prompt</td>
+          <td>13 delete buttons, all disabled with the tooltip; no prompt opened</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.4s</div></td>
+          <td><span class="muted">–</span></td>
+        </tr>
+        <tr class="passed">
+          <td class="num">24</td>
+          <td><b>Tester: &#x27;Retire&#x27; is an admin feature, &#x27;Mark broken&#x27; is open to everyone</b><div class="node">tests/ui/test_04_admin_features.py::test_tester_retire_disabled_mark_broken_enabled</div></td>
+          <td>&#x27;Retire&#x27; disabled, tooltip &#x27;Admin feature&#x27;<br>&#x27;Mark broken&#x27; enabled</td>
+          <td>Retire disabled with the tooltip; Mark broken enabled</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.5s</div></td>
+          <td><span class="muted">–</span></td>
+        </tr>
+        <tr class="passed">
+          <td class="num">25</td>
+          <td><b>Admin: X shows &#x27;Are you sure?&#x27;; clicking No keeps the device</b><div class="node">tests/ui/test_04_admin_features.py::test_admin_delete_then_no_keeps_device</div></td>
+          <td>Prompt &#x27;Are you sure?&#x27; naming &#x27;UI Delete Test 87C538&#x27;<br>After No: prompt closes, device still listed</td>
+          <td>Prompt shown with the name; after No the device is still listed</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.6s</div></td>
+          <td><span class="muted">–</span></td>
+        </tr>
+        <tr class="passed">
+          <td class="num">26</td>
+          <td><b>Admin: X then Yes deletes the device</b><div class="node">tests/ui/test_04_admin_features.py::test_admin_delete_then_yes_deletes_device</div></td>
+          <td>Message &#x27;Device deleted&#x27;<br>Device no longer listed; GET /devices/{id} returns 404</td>
+          <td>&#x27;Device deleted&#x27; shown; device gone (API 404)</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.8s</div></td>
+          <td><span class="muted">–</span></td>
+        </tr>
+        <tr class="passed">
+          <td class="num">27</td>
+          <td><b>Tester: editing a device works (edit is open to every user)</b><div class="node">tests/ui/test_04_admin_features.py::test_tester_can_edit_device</div></td>
+          <td>&#x27;Edit&#x27; is enabled for the tester<br>After Save: &#x27;Device updated&#x27; and location &#x27;Edited shelf 1CA7&#x27;</td>
+          <td>&#x27;Device updated&#x27; shown; location is now &#x27;Edited shelf 1CA7&#x27;</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.7s</div></td>
+          <td>Logged in as hezi-qa</td>
+        </tr>
+        <tr class="passed">
+          <td class="num">28</td>
+          <td><b>Admin: &#x27;New device&#x27;, delete X and &#x27;Retire&#x27; are enabled, with no tooltip</b><div class="node">tests/ui/test_04_admin_features.py::test_admin_sees_admin_buttons_enabled</div></td>
+          <td>&#x27;New device&#x27;, delete X and &#x27;Retire&#x27; are enabled<br>No &#x27;Admin feature&#x27; tooltip on them</td>
+          <td>All three enabled, no tooltip</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.7s</div></td>
+          <td>Logged in as admin</td>
+        </tr>
+        <tr class="passed">
+          <td class="num">29</td>
+          <td><b>Admin: Retire works and the device becomes Retired</b><div class="node">tests/ui/test_04_admin_features.py::test_admin_can_retire_device</div></td>
+          <td>&#x27;Device retired&#x27; message<br>Status badge shows &#x27;Retired&#x27;; API status &#x27;retired&#x27;</td>
+          <td>&#x27;Device retired&#x27; shown; status Retired</td>
+          <td><span class="pill passed">Passed</span><div class="muted">0.7s</div></td>
+          <td><span class="muted">–</span></td>
         </tr></tbody>
   </table>
 </div></body></html>

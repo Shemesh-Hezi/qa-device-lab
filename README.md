@@ -6,7 +6,7 @@
 
 A web app and REST API for checking out, booking and tracking a QA team's shared test devices.
 It's a portfolio project: the app gives a real domain with real rules, and the **test suite** is the main thing being shown:
-**204 automated tests in three layers** (167 API & business-rule tests, 16 live REST API tests, 21 Playwright UI tests), **93% coverage**, every business rule tested by ID ([traceability matrix](docs/traceability.md)).
+**236 automated tests in three layers** (183 API & business-rule tests, 24 live REST API tests, 29 Playwright UI tests), **92% coverage**, every business rule tested by ID ([traceability matrix](docs/traceability.md)).
 
 ![Devices page](docs/img/devices.png)
 
@@ -47,9 +47,10 @@ Every test gets a fresh in-memory database, so tests are independent and leave n
 Two suites that test a **running app** (local or the live demo), started by hand with `run_tests.py`.
 They are skipped in a normal `pytest` run.
 
-- **UI** (`tests/ui/`, 21 tests): login, search, status tabs, summary cards, platform filter, Clear, add device. Page Objects in `tests/ui/pages/`.
-- **BE** (`tests/be/`, 16 tests): REST calls over HTTP, like Postman: get all / one device, add (201), missing mandatory fields (422),
-  filter by status and platform, delete (200), duplicate device (409). Every device a BE test adds is deleted again.
+- **UI** (`tests/ui/`, 29 tests): login, search, status tabs, summary cards, platform filter, Clear, add device, admin vs tester (greyed-out buttons with the "Admin feature" tooltip, edit, delete with Yes / No, retire). Page Objects in `tests/ui/pages/`.
+- **BE** (`tests/be/`, 24 tests): REST calls over HTTP, like Postman: get all / one device, add (201), missing mandatory fields (422),
+  filter by status and platform, delete (200), duplicate device (409), and roles: a tester gets 403 on add / delete / retire
+  but can edit and mark broken; the admin can add, delete and retire. Every device a BE test adds is deleted again.
 
 ```powershell
 pip install -r requirements-dev.txt
