@@ -18,6 +18,8 @@ def ui(pytestconfig):
         "base_url": pytestconfig.getoption("--app-url").rstrip("/"),
         "user": pytestconfig.getoption("--app-user"),
         "password": pytestconfig.getoption("--app-password"),
+        "admin_user": pytestconfig.getoption("--app-admin-user"),
+        "admin_password": pytestconfig.getoption("--app-admin-password"),
         "browser": pytestconfig.getoption("--ui-browser"),
         "headed": pytestconfig.getoption("--ui-headed"),
         "slowmo": pytestconfig.getoption("--ui-slowmo"),
@@ -43,10 +45,21 @@ def page(browser, ui) -> Page:
     context.close()
 
 
-@pytest.fixture
-def logged_in_page(page, ui) -> Page:
-    """A page already logged in as the configured user (logs in through the API: fast)."""
-    r = page.context.request.post("/auth/login", data={"username": ui["user"], "password": ui["password"]})
-    assert r.ok, f"Could not log in as {ui['user']}: HTTP {r.status} {r.text()}"
+def _login(page: Page, username: str, password: str) -> Page:
+    """Logs in through the API (fast) and opens the devices page."""
+    r = page.context.request.post("/auth/login", data={"username": username, "password": password})
+    assert r.ok, f"Could not log in as {username}: HTTP {r.status} {r.text()}"
     page.goto("/")
     return page
+
+
+@pytest.fixture
+def logged_in_page(page, ui) -> Page:
+    """A page logged in as the TESTER (--user, default hezi-qa)."""
+    return _login(page, ui["user"], ui["password"])
+
+
+@pytest.fixture
+def admin_page(page, ui) -> Page:
+    """A page logged in as the ADMIN (--admin-user, default admin): can add / delete / retire."""
+    return _login(page, ui["admin_user"], ui["admin_password"])

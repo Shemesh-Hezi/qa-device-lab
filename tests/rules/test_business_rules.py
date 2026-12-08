@@ -24,7 +24,7 @@ def test_br01_checked_out_device_cannot_be_checked_out_again(client, client2, db
     r = client.post(f"/devices/{device.id}/checkout", json=due())
     assert r.status_code == 409
     assert _err(r)["code"] == "DEVICE_NOT_AVAILABLE" and _err(r)["rule"] == "BR-1"
-    assert "dana" in _err(r)["message"]
+    assert "dana-qa" in _err(r)["message"]
 
 
 def test_br01_same_user_cannot_check_out_twice(client, db):
@@ -80,7 +80,7 @@ def test_br03_non_holder_cannot_return(client, db, tester2):
     r = client.post(f"/devices/{device.id}/return", json={"condition": "ok"})
     assert r.status_code == 403
     assert _err(r)["code"] == "NOT_HOLDER" and _err(r)["rule"] == "BR-3"
-    assert client.get(f"/devices/{device.id}").json()["holder"] == "dana"
+    assert client.get(f"/devices/{device.id}").json()["holder"] == "dana-qa"
 
 
 def test_br03_admin_can_return_for_someone_else(admin_client, db, tester2):
@@ -204,9 +204,9 @@ def test_br07_returned_device_is_never_overdue(client, db, tester):
 
 # ---------- BR-8: unique serial numbers ----------
 
-def test_br08_duplicate_serial_on_create(client, db):
+def test_br08_duplicate_serial_on_create(admin_client, db):
     make_device(db, serial_number="DUP-0001")
-    r = client.post("/devices", json={"name": "x", "model": "x", "platform": "iOS", "os_version": "18",
+    r = admin_client.post("/devices", json={"name": "x", "model": "x", "platform": "iOS", "os_version": "18",
                                       "serial_number": "dup-0001"})              # case doesn't matter
     assert r.status_code == 409
     assert _err(r)["code"] == "DUPLICATE_SERIAL" and _err(r)["rule"] == "BR-8"

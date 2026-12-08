@@ -8,22 +8,22 @@ pytestmark = pytest.mark.api
 
 
 def test_login_returns_token_user_and_cookie(anon_client, tester):
-    r = anon_client.post("/auth/login", json={"username": "hezi", "password": "Secret123"})
+    r = anon_client.post("/auth/login", json={"username": "hezi-qa", "password": "Secret123"})
     assert r.status_code == 200
     body = r.json()
     assert body["token"] and body["token_type"] == "bearer"
     assert body["expires_in"] > 0
-    assert body["user"] == {"id": tester.id, "username": "hezi", "role": "tester"}
+    assert body["user"] == {"id": tester.id, "username": "hezi-qa", "role": "tester"}
     assert "session" in r.cookies
 
 
 def test_cookie_from_login_is_enough_to_call_the_api(anon_client, tester):
-    anon_client.post("/auth/login", json={"username": "hezi", "password": "Secret123"})
-    assert anon_client.get("/auth/me").json()["username"] == "hezi"
+    anon_client.post("/auth/login", json={"username": "hezi-qa", "password": "Secret123"})
+    assert anon_client.get("/auth/me").json()["username"] == "hezi-qa"
 
 
 @pytest.mark.parametrize("username, password", [
-    ("hezi", "wrong-password"),
+    ("hezi-qa", "wrong-password"),
     ("nobody", "Secret123"),
     ("HEZI", "Secret123"),            # usernames are case-sensitive
 ])
@@ -40,7 +40,7 @@ def test_inactive_user_cannot_log_in(anon_client, db):
     assert r.status_code == 401
 
 
-@pytest.mark.parametrize("payload", [{}, {"username": "hezi"}, {"username": "", "password": "x"}])
+@pytest.mark.parametrize("payload", [{}, {"username": "hezi-qa"}, {"username": "", "password": "x"}])
 def test_login_validation(anon_client, payload):
     r = anon_client.post("/auth/login", json=payload)
     assert r.status_code == 422
@@ -73,7 +73,7 @@ def test_logout_kills_the_token(client):
 
 def test_session_expires(anon_client, tester):
     with freeze_time("2030-01-01 10:00:00") as clock:
-        token = anon_client.post("/auth/login", json={"username": "hezi", "password": "Secret123"}).json()["token"]
+        token = anon_client.post("/auth/login", json={"username": "hezi-qa", "password": "Secret123"}).json()["token"]
         anon_client.cookies.clear()
         headers = {"Authorization": f"Bearer {token}"}
         assert anon_client.get("/auth/me", headers=headers).status_code == 200

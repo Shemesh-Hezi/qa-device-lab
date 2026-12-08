@@ -20,9 +20,10 @@ from app.routers import auth, bookings, devices, ui
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(engine)          # Phase 2: Alembic migrations
     if get_settings().seed_demo_data:
-        from scripts.seed import seed_if_empty
+        from scripts.seed import rename_legacy_users, seed_if_empty
         with SessionLocal() as db:
             seed_if_empty(db)
+            rename_legacy_users(db)
     yield
 
 

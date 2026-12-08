@@ -55,6 +55,18 @@ class DevicesPage:
         self.clear_link.click()
         self.page.wait_for_load_state()
 
+    # ---- admin-only controls ----
+    def delete_button(self, device_name: str):
+        row = self.page.get_by_test_id("device-row").filter(has_text=device_name)
+        return row.get_by_test_id("delete-device")
+
+    def tooltip_of(self, button) -> str:
+        """The tooltip text shown on hover (the wrapper span carries it in data-tip)."""
+        return button.locator("xpath=..").get_attribute("data-tip") or ""
+
+    def confirm_dialog(self):
+        return self.page.get_by_test_id("confirm-modal")
+
     def open_new_device_form(self) -> "DeviceForm":
         self.new_device_button.click()
         form = DeviceForm(self.page)

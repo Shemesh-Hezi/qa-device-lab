@@ -1,4 +1,4 @@
-"""UI tests: adding a device through the 'New device' form."""
+"""UI tests: adding a device through the 'New device' form (an admin feature, so these log in as the admin)."""
 import random
 import re
 import uuid
@@ -31,13 +31,13 @@ def random_device() -> dict:
 # Steps:    click 'New device', fill every field with random data, click Cancel
 # Expected: the form closes and NO device was added (searching its serial finds nothing)
 # ------------------------------------------------------------------------------
-def test_add_device_then_cancel_does_not_add_it(logged_in_page, ui, record):
+def test_add_device_then_cancel_does_not_add_it(admin_page, ui, record):
     """Fill in a new random device and click Cancel: the device is not added"""
     data = random_device()
     record.expect("The 'New device' form closes")
     record.expect(f"No device with serial {data['serial_number']} exists afterwards")
 
-    devices = DevicesPage(logged_in_page, ui["base_url"])
+    devices = DevicesPage(admin_page, ui["base_url"])
     total_before = devices.count_from_label()
     form = devices.open_new_device_form()
     form.fill(data)
@@ -60,24 +60,24 @@ def test_add_device_then_cancel_does_not_add_it(logged_in_page, ui, record):
 # Expected: the new device's page opens with a 'Device added' message, the right name
 #           and serial, status Available; and it shows up when searching the list
 # ------------------------------------------------------------------------------
-def test_add_device_then_save_adds_it(logged_in_page, ui, record):
+def test_add_device_then_save_adds_it(admin_page, ui, record):
     """Fill in a new random device and click Save: the device is added"""
     data = random_device()
     record.expect("Message 'Device added' and the new device's page opens")
     record.expect(f"Page shows name '{data['name']}', serial {data['serial_number']}, status Available")
     record.expect("The device is found when searching the list by its serial")
 
-    devices = DevicesPage(logged_in_page, ui["base_url"])
+    devices = DevicesPage(admin_page, ui["base_url"])
     total_before = devices.count_from_label()
     form = devices.open_new_device_form()
     form.fill(data)
     form.save()
 
-    device = DevicePage(logged_in_page)
-    expect(logged_in_page).to_have_url(re.compile(r"/devices/\d+/view$"))
+    device = DevicePage(admin_page)
+    expect(admin_page).to_have_url(re.compile(r"/devices/\d+/view$"))
     expect(device.title).to_have_text(data["name"])
     expect(device.toast_ok).to_have_text("Device added")
-    record.actual(f"Opened {logged_in_page.url} with message 'Device added'")
+    record.actual(f"Opened {admin_page.url} with message 'Device added'")
 
     expect(device.serial).to_have_text(data["serial_number"])
     expect(device.status_badge).to_have_text("Available")

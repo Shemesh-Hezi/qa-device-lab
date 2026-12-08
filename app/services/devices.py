@@ -7,6 +7,7 @@ from app.clock import utcnow
 from app.errors import Conflict, NotFound
 from app.models import Booking, Checkout, Device, DeviceStatus, User
 from app.schemas.devices import DeviceCreate, DeviceOut, DeviceUpdate, StatusChange
+from app.security import ensure_admin
 
 # Allowed manual status changes (check-out / return are separate flows)
 _TRANSITIONS = {
@@ -148,8 +149,11 @@ def delete(db: Session, device_id: int) -> int:
     return device_id
 
 
-def change_status(db: Session, device_id: int, data: StatusChange) -> Device:
+def change_status(db: Session, device_id: int, data: StatusChange, actor: User) -> Device:
+    """Mark broken / fixed (any user) or retire (admin only, BR-10)."""
     device = get(db, device_id)
+    if data.status == DeviceStatus.RETIRED:
+        ensure_admin(actor, "retire a device")
     current, target = DeviceStatus(device.status), DeviceStatus(data.status)
     if target not in _TRANSITIONS[current]:
         hint = " Return it first." if current == DeviceStatus.CHECKED_OUT else ""

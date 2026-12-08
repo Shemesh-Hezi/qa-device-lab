@@ -48,8 +48,10 @@ def parse_args() -> argparse.Namespace:
 
     app = p.add_argument_group("app under test")
     app.add_argument("--base-url", default="http://127.0.0.1:8000", help="app to test (default: %(default)s)")
-    app.add_argument("--user", default="hezi", help="app user to log in with (default: %(default)s)")
+    app.add_argument("--user", default="hezi-qa", help="app user to log in with (default: %(default)s)")
     app.add_argument("--password", default="hezi123", help="that user's password (default: the demo password)")
+    app.add_argument("--admin-user", default="admin", help="admin user for admin-only actions (default: %(default)s)")
+    app.add_argument("--admin-password", default="admin123", help="the admin's password (default: the demo password)")
 
     ui = p.add_argument_group("UI options")
     ui.add_argument("--browser", default="chromium", choices=["chromium", "firefox", "webkit"])
@@ -82,6 +84,8 @@ def main() -> int:
         f"--app-url={args.base_url}",
         f"--app-user={args.user}",
         f"--app-password={args.password}",
+        f"--app-admin-user={args.admin_user}",
+        f"--app-admin-password={args.admin_password}",
         f"--ui-browser={args.browser}",
         f"--ui-slowmo={args.slowmo}",
         f"--test-report={report}",

@@ -142,7 +142,11 @@
           <button class="btn" onclick="act('POST', '/devices/{{ d.id }}/status', {status: 'available'}, 'Marked as fixed')" data-testid="mark-fixed">Mark fixed</button>
           {% endif %}
           {% if d.status in ('available', 'booked', 'broken') %}
+          {% if user.role == 'admin' %}
           <button class="btn" onclick="retire()" data-testid="retire">Retire</button>
+          {% else %}
+          <span class="tip" data-tip="Admin feature"><button class="btn is-disabled" aria-disabled="true" data-testid="retire">Retire</button></span>
+          {% endif %}
           {% else %}
           <span class="hint">Return the device before changing its status.</span>
           {% endif %}

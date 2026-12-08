@@ -15,7 +15,7 @@ def test_create_booking(client, db):
     r = _book(client, device.id)
     assert r.status_code == 201
     b = r.json()
-    assert b["device_id"] == device.id and b["user"] == "hezi" and b["status"] == "active"
+    assert b["device_id"] == device.id and b["user"] == "hezi-qa" and b["status"] == "active"
     assert b["start_at"].endswith("Z") and b["end_at"].endswith("Z")
 
 
@@ -30,7 +30,7 @@ def test_bookings_listed_for_device_in_time_order(client, client2, db):
     _book(client2, device.id, 48, 50)
     _book(client, device.id, 24, 26)
     rows = client.get(f"/devices/{device.id}/bookings").json()
-    assert [b["user"] for b in rows] == ["hezi", "dana"]
+    assert [b["user"] for b in rows] == ["hezi-qa", "dana-qa"]
 
 
 def test_my_bookings_shows_only_mine_and_only_upcoming(client, db, tester, tester2):
@@ -40,7 +40,7 @@ def test_my_bookings_shows_only_mine_and_only_upcoming(client, db, tester, teste
     make_booking(db, device, tester, -10, -8)                      # already over
     make_booking(db, device, tester, 40, 42, status="cancelled")
     rows = client.get("/bookings/me").json()
-    assert len(rows) == 1 and rows[0]["user"] == "hezi"
+    assert len(rows) == 1 and rows[0]["user"] == "hezi-qa"
 
 
 def test_cancel_own_booking(client, db):

@@ -12,12 +12,12 @@ def test_checkout_marks_device_as_checked_out(client, db):
     assert r.status_code == 200
     loan = r.json()
     assert loan["device_id"] == device.id
-    assert loan["user"] == "hezi"
+    assert loan["user"] == "hezi-qa"
     assert loan["returned_at"] is None
 
     d = client.get(f"/devices/{device.id}").json()
     assert d["status"] == "checked_out"
-    assert d["holder"] == "hezi"
+    assert d["holder"] == "hezi-qa"
     assert d["due_at"] == loan["due_at"]
 
 
@@ -96,7 +96,7 @@ def test_device_can_be_checked_out_again_after_return(client, client2, db):
     client.post(f"/devices/{device.id}/return", json={})
     r = client2.post(f"/devices/{device.id}/checkout", json=due())
     assert r.status_code == 200
-    assert r.json()["user"] == "dana"
+    assert r.json()["user"] == "dana-qa"
 
 
 def test_overdue_loan_shows_in_my_devices(client, db, tester):

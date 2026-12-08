@@ -1,7 +1,7 @@
 # QA Device Lab
 
 **🌐 Project site:** https://shemesh-hezi.github.io/qa-device-lab/  
-**▶️ Live app:** https://qa-device-lab.onrender.com (demo logins: `hezi / hezi123`, `dana / dana123`, `admin / admin123`; first load can take ~1 minute)  
+**▶️ Live app:** https://qa-device-lab.onrender.com (demo logins: `admin / admin123` (admin), `hezi-qa / hezi123`, `dana-qa / dana123` (testers); first load can take ~1 minute)  
 **🧪 Reports:** [live UI + API run](https://shemesh-hezi.github.io/qa-device-lab/report/live.html) · [API & rules](https://shemesh-hezi.github.io/qa-device-lab/report/) · [coverage](https://shemesh-hezi.github.io/qa-device-lab/coverage/)
 
 A web app and REST API for checking out, booking and tracking a QA team's shared test devices.
@@ -23,7 +23,7 @@ pip install -r requirements-dev.txt
 uvicorn app.main:app --reload
 ```
 
-- App: http://127.0.0.1:8000 (demo users: `hezi / hezi123`, `dana / dana123`, `admin / admin123`)
+- App: http://127.0.0.1:8000 (demo users: `admin / admin123` (admin), `hezi-qa / hezi123`, `dana-qa / dana123` (testers))
 - API docs (Swagger): http://127.0.0.1:8000/docs
 
 The SQLite database is created at `data/lab.db` and filled with demo data on first start.

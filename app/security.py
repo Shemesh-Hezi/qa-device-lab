@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.clock import utcnow
 from app.database import get_db
-from app.errors import NotAuthenticated
+from app.errors import Forbidden, NotAuthenticated
 from app.models import SessionToken, User
 
 COOKIE_NAME = "session"
@@ -56,4 +56,20 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     user = user_from_token(db, token_from_request(request))
     if user is None:
         raise NotAuthenticated("Log in first: missing, invalid or expired session")
+    return user
+
+
+ADMIN_ROLE = "admin"
+
+
+def ensure_admin(user: User, action: str) -> None:
+    """BR-10: only an admin may add, delete or retire devices."""
+    if user.role != ADMIN_ROLE:
+        raise Forbidden(f"Admin feature: only an admin can {action}", code="ADMIN_ONLY", rule="BR-10")
+
+
+def require_admin(user: User = Depends(get_current_user)) -> User:
+    """Dependency for admin-only endpoints: 401 when not logged in, 403 for non-admins."""
+    if user.role != ADMIN_ROLE:
+        raise Forbidden("Admin feature: only an admin can do this", code="ADMIN_ONLY", rule="BR-10")
     return user

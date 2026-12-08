@@ -8,9 +8,9 @@ pytestmark = pytest.mark.api
 
 # ---------- create ----------
 
-def test_create_device_returns_201_and_the_device(client):
+def test_create_device_returns_201_and_the_device(admin_client):
     payload = device_payload(name="iPhone 15 #3", serial_number="ip15-0003")
-    r = client.post("/devices", json=payload)
+    r = admin_client.post("/devices", json=payload)
     assert r.status_code == 201
     body = r.json()
     assert body["id"] > 0
@@ -21,15 +21,15 @@ def test_create_device_returns_201_and_the_device(client):
     assert body["created_at"].endswith("Z")
 
 
-def test_created_device_can_be_read_back(client):
-    created = client.post("/devices", json=device_payload()).json()
-    r = client.get(f"/devices/{created['id']}")
+def test_created_device_can_be_read_back(admin_client):
+    created = admin_client.post("/devices", json=device_payload()).json()
+    r = admin_client.get(f"/devices/{created['id']}")
     assert r.status_code == 200
     assert r.json() == created
 
 
-def test_text_fields_are_trimmed(client):
-    r = client.post("/devices", json=device_payload(name="  Pixel 9  ", location="  Shelf C "))
+def test_text_fields_are_trimmed(admin_client):
+    r = admin_client.post("/devices", json=device_payload(name="  Pixel 9  ", location="  Shelf C "))
     assert r.json()["name"] == "Pixel 9"
     assert r.json()["location"] == "Shelf C"
 
@@ -48,8 +48,8 @@ def test_text_fields_are_trimmed(client):
     ("location", "x" * 101),
     ("notes", "x" * 501),
 ])
-def test_create_rejects_invalid_field(client, field, value):
-    r = client.post("/devices", json=device_payload(**{field: value}))
+def test_create_rejects_invalid_field(admin_client, field, value):
+    r = admin_client.post("/devices", json=device_payload(**{field: value}))
     assert r.status_code == 422
     err = r.json()["error"]
     assert err["code"] == "VALIDATION_ERROR"
@@ -57,16 +57,16 @@ def test_create_rejects_invalid_field(client, field, value):
 
 
 @pytest.mark.parametrize("missing", ["name", "model", "platform", "os_version", "serial_number"])
-def test_create_rejects_missing_required_field(client, missing):
+def test_create_rejects_missing_required_field(admin_client, missing):
     payload = device_payload()
     del payload[missing]
-    r = client.post("/devices", json=payload)
+    r = admin_client.post("/devices", json=payload)
     assert r.status_code == 422
     assert r.json()["error"]["details"]["fields"][0]["field"] == missing
 
 
-def test_create_rejects_unknown_fields(client):
-    r = client.post("/devices", json=device_payload(status="broken"))   # status can't be set on create
+def test_create_rejects_unknown_fields(admin_client):
+    r = admin_client.post("/devices", json=device_payload(status="broken"))   # status can't be set on create
     assert r.status_code == 422
 
 
@@ -144,7 +144,7 @@ def test_list_shows_holder_and_due_date(client, db, tester2):
     make_checkout(db, device, tester2)
     item = client.get("/devices").json()["items"][0]
     assert item["status"] == "checked_out"
-    assert item["holder"] == "dana"
+    assert item["holder"] == "dana-qa"
     assert item["due_at"].endswith("Z")
 
 
@@ -187,9 +187,9 @@ def test_retired_device_cannot_be_edited(client, db):
     ("broken", "available"),
     ("broken", "retired"),
 ])
-def test_allowed_status_changes(client, db, start, target):
+def test_allowed_status_changes(admin_client, db, start, target):
     device = make_device(db, status=start)
-    r = client.post(f"/devices/{device.id}/status", json={"status": target})
+    r = admin_client.post(f"/devices/{device.id}/status", json={"status": target})
     assert r.status_code == 200
     assert r.json()["status"] == target
 
@@ -201,11 +201,11 @@ def test_allowed_status_changes(client, db, start, target):
     ("checked_out", "broken"),
     ("available", "available"),
 ])
-def test_blocked_status_changes(client, db, tester2, start, target):
+def test_blocked_status_changes(admin_client, db, tester2, start, target):
     device = make_device(db, status=start)
     if start == "checked_out":
         make_checkout(db, device, tester2)
-    r = client.post(f"/devices/{device.id}/status", json={"status": target})
+    r = admin_client.post(f"/devices/{device.id}/status", json={"status": target})
     assert r.status_code == 409
     assert r.json()["error"]["code"] == "INVALID_STATUS_TRANSITION"
 
@@ -223,37 +223,37 @@ def test_mark_broken_saves_the_note(client, db):
 
 # ---------- delete (BR-9) ----------
 
-def test_delete_unused_device(client, db):
+def test_delete_unused_device(admin_client, db):
     device = make_device(db)
-    r = client.delete(f"/devices/{device.id}")
+    r = admin_client.delete(f"/devices/{device.id}")
     assert r.status_code == 200
     assert r.json() == {"deleted": True, "id": device.id}
-    assert client.get(f"/devices/{device.id}").status_code == 404
+    assert admin_client.get(f"/devices/{device.id}").status_code == 404
 
 
-def test_delete_unknown_device_is_404(client):
-    assert client.delete("/devices/99999").status_code == 404
+def test_delete_unknown_device_is_404(admin_client):
+    assert admin_client.delete("/devices/99999").status_code == 404
 
 
-def test_br09_device_with_checkout_history_cannot_be_deleted(client, db, tester):
+def test_br09_device_with_checkout_history_cannot_be_deleted(admin_client, db, tester):
     device = make_device(db)
     make_checkout(db, device, tester)
-    r = client.delete(f"/devices/{device.id}")
+    r = admin_client.delete(f"/devices/{device.id}")
     assert r.status_code == 409
     assert r.json()["error"]["code"] == "DEVICE_HAS_HISTORY" and r.json()["error"]["rule"] == "BR-9"
-    assert client.get(f"/devices/{device.id}").status_code == 200
+    assert admin_client.get(f"/devices/{device.id}").status_code == 200
 
 
-def test_br09_device_with_booking_history_cannot_be_deleted(client, db, tester):
+def test_br09_device_with_booking_history_cannot_be_deleted(admin_client, db, tester):
     device = make_device(db)
     make_booking(db, device, tester, 24, 26, status="cancelled")      # even a cancelled booking is history
-    assert client.delete(f"/devices/{device.id}").status_code == 409
+    assert admin_client.delete(f"/devices/{device.id}").status_code == 409
 
 
-def test_serial_can_be_reused_after_delete(client, db):
+def test_serial_can_be_reused_after_delete(admin_client, db):
     device = make_device(db, serial_number="REUSE-0001")
-    client.delete(f"/devices/{device.id}")
-    assert client.post("/devices", json=device_payload(serial_number="REUSE-0001")).status_code == 201
+    admin_client.delete(f"/devices/{device.id}")
+    assert admin_client.post("/devices", json=device_payload(serial_number="REUSE-0001")).status_code == 201
 
 
 # ---------- sorting (column headers in the UI use these) ----------

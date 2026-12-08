@@ -30,8 +30,10 @@ def pytest_addoption(parser):
     g.addoption("--run-ui", action="store_true", help="run the UI tests (need a running app)")
     g.addoption("--run-be", action="store_true", help="run the BE tests (need a running app)")
     g.addoption("--app-url", default="http://127.0.0.1:8000", help="app URL to test")
-    g.addoption("--app-user", default="hezi", help="app user to log in with")
+    g.addoption("--app-user", default="hezi-qa", help="app user to log in with")
     g.addoption("--app-password", default="hezi123", help="that user's password")
+    g.addoption("--app-admin-user", default="admin", help="admin user, for admin-only actions")
+    g.addoption("--app-admin-password", default="admin123", help="the admin's password")
     g.addoption("--ui-browser", default="chromium", choices=["chromium", "firefox", "webkit"])
     g.addoption("--ui-headed", action="store_true", help="show the browser window")
     g.addoption("--ui-slowmo", type=int, default=0, help="slow every browser action by N ms")
@@ -88,12 +90,12 @@ def _client_for(app_, user=None) -> TestClient:
 # ---- users ----
 @pytest.fixture
 def tester(db):
-    return make_user(db, "hezi", PASSWORD)
+    return make_user(db, "hezi-qa", PASSWORD)
 
 
 @pytest.fixture
 def tester2(db):
-    return make_user(db, "dana", PASSWORD)
+    return make_user(db, "dana-qa", PASSWORD)
 
 
 @pytest.fixture
@@ -109,13 +111,13 @@ def anon_client(app_with_db):
 
 @pytest.fixture
 def client(app_with_db, tester):
-    """Logged in as `hezi` (tester)."""
+    """Logged in as `hezi-qa` (tester)."""
     return _client_for(app_with_db, tester)
 
 
 @pytest.fixture
 def client2(app_with_db, tester2):
-    """Logged in as `dana` (a second tester)."""
+    """Logged in as `dana-qa` (a second tester)."""
     return _client_for(app_with_db, tester2)
 
 
@@ -244,7 +246,8 @@ def pytest_sessionfinish(session, exitstatus):
     records, info = run_state(session.config)
     info["duration"] = time.monotonic() - info["t0"]
     info["base_url"] = session.config.getoption("--app-url")
-    info["app_user"] = session.config.getoption("--app-user")
+    info["app_user"] = (f"{session.config.getoption('--app-user')} (tester), "
+                        f"{session.config.getoption('--app-admin-user')} (admin)")
     session.config._live_report_path = write_report(session.config.getoption("--test-report"), records, info)
 
 

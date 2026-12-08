@@ -26,7 +26,7 @@ def test_fr04_device_is_booked_while_a_slot_is_running(client, db, tester2):
     booking = make_booking(db, device, tester2, -1, 3)
     d = _status(client, device.id)
     assert d["status"] == "booked"
-    assert d["booked_by"] == "dana"
+    assert d["booked_by"] == "dana-qa"
     assert d["booking_id"] == booking.id
     assert d["booked_until"].endswith("Z")
     assert d["holder"] is None
@@ -72,7 +72,7 @@ def test_fr04_checked_out_wins_over_booked(client, db, tester, tester2):
     make_checkout(db, device, tester)
     make_booking(db, device, tester2, -1, 3)
     d = _status(client, device.id)
-    assert d["status"] == "checked_out" and d["holder"] == "hezi"
+    assert d["status"] == "checked_out" and d["holder"] == "hezi-qa"
 
 
 # ---------- check-out while booked ----------
@@ -91,7 +91,7 @@ def test_fr04_booking_owner_checks_out_and_status_becomes_checked_out(client, db
     make_booking(db, device, tester, -1, 3)
     assert client.post(f"/devices/{device.id}/checkout", json=due(2)).status_code == 200
     d = _status(client, device.id)
-    assert d["status"] == "checked_out" and d["holder"] == "hezi"
+    assert d["status"] == "checked_out" and d["holder"] == "hezi-qa"
 
 
 # ---------- list, filter and counts ----------
@@ -124,17 +124,17 @@ def test_fr04_status_cannot_be_set_to_booked_by_hand(client, db):
 # ---------- BR-4: broken / retired devices lose their bookings ----------
 
 @pytest.mark.parametrize("target", ["broken", "retired"])
-def test_br04_marking_unusable_cancels_running_and_future_bookings(client, db, tester2, target):
+def test_br04_marking_unusable_cancels_running_and_future_bookings(admin_client, db, tester2, target):
     device = make_device(db)
     running = make_booking(db, device, tester2, -1, 3)
     future = make_booking(db, device, tester2, 24, 26)
     past = make_booking(db, device, tester2, -30, -28)
-    assert client.post(f"/devices/{device.id}/status", json={"status": target}).status_code == 200
+    assert admin_client.post(f"/devices/{device.id}/status", json={"status": target}).status_code == 200
     db.expire_all()
     assert db.get(Booking, running.id).status == "cancelled"
     assert db.get(Booking, future.id).status == "cancelled"
     assert db.get(Booking, past.id).status == "active"         # history is left alone
-    assert client.get(f"/devices/{device.id}/bookings").json() == []
+    assert admin_client.get(f"/devices/{device.id}/bookings").json() == []
 
 
 # ---------- book from now (BR-6 grace) ----------
@@ -170,7 +170,7 @@ def test_fr04_available_device_shows_its_next_booking(client, db, tester, tester
     sooner = make_booking(db, device, tester2, 5, 7)
     d = _status(client, device.id)
     assert d["status"] == "available"
-    assert d["next_booking_by"] == "dana"
+    assert d["next_booking_by"] == "dana-qa"
     assert d["next_booking_at"] == sooner.start_at.strftime("%Y-%m-%dT%H:%M:%SZ")
     assert later.id != sooner.id
 
@@ -180,8 +180,8 @@ def test_fr04_running_booking_is_not_the_next_booking(client, db, tester, tester
     make_booking(db, device, tester2, -1, 3)                    # running now -> "booked"
     make_booking(db, device, tester, 5, 7)                      # next one
     d = _status(client, device.id)
-    assert d["status"] == "booked" and d["booked_by"] == "dana"
-    assert d["next_booking_by"] == "hezi"
+    assert d["status"] == "booked" and d["booked_by"] == "dana-qa"
+    assert d["next_booking_by"] == "hezi-qa"
 
 
 def test_fr04_no_next_booking_when_none_are_coming(client, db, tester):
@@ -196,4 +196,4 @@ def test_fr04_next_booking_shows_in_the_list(client, db, tester2):
     device = make_device(db)
     make_booking(db, device, tester2, 5, 7)
     item = client.get("/devices").json()["items"][0]
-    assert item["next_booking_by"] == "dana"
+    assert item["next_booking_by"] == "dana-qa"

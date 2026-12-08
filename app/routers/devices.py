@@ -7,7 +7,7 @@ from app.database import get_db
 from app.models import User
 from app.schemas.devices import DeviceCreate, DeviceOut, DevicePage, DeviceUpdate, StatusChange
 from app.schemas.loans import BookingOut, CheckoutOut, CheckoutRequest, ReturnRequest
-from app.security import get_current_user
+from app.security import get_current_user, require_admin
 from app.services import devices as device_service
 from app.services import loans as loan_service
 
@@ -36,7 +36,8 @@ def list_devices(
 
 
 @router.post("", response_model=DeviceOut, status_code=201)
-def create_device(body: DeviceCreate, db: Session = Depends(get_db)):
+def create_device(body: DeviceCreate, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
+    """Add a device. Admin only (BR-10)."""
     return device_service.to_out(db, device_service.create(db, body))
 
 
@@ -51,15 +52,17 @@ def update_device(device_id: int, body: DeviceUpdate, db: Session = Depends(get_
 
 
 @router.delete("/{device_id}")
-def delete_device(device_id: int, db: Session = Depends(get_db)):
-    """Delete a device that was never used (BR-9). A device with history returns 409: retire it instead."""
+def delete_device(device_id: int, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
+    """Delete a device that was never used (BR-9). Admin only (BR-10).
+    A device with history returns 409: retire it instead."""
     return {"deleted": True, "id": device_service.delete(db, device_id)}
 
 
 @router.post("/{device_id}/status", response_model=DeviceOut)
-def change_status(device_id: int, body: StatusChange, db: Session = Depends(get_db)):
-    """Mark broken, mark fixed (available) or retire. Retired is final."""
-    return device_service.to_out(db, device_service.change_status(db, device_id, body))
+def change_status(device_id: int, body: StatusChange, db: Session = Depends(get_db),
+                  user: User = Depends(get_current_user)):
+    """Mark broken / fixed (any user) or retire (admin only, BR-10). Retired is final."""
+    return device_service.to_out(db, device_service.change_status(db, device_id, body, user))
 
 
 @router.post("/{device_id}/checkout", response_model=CheckoutOut)

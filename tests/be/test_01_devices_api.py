@@ -2,7 +2,8 @@
 
 They read whatever data the app has right now, so they check rules ("every device
 returned is Available") rather than fixed numbers. Devices the tests add are deleted
-again at the end of each test.
+again at the end of each test. Adding and deleting run as the admin; the tester's
+permissions are checked in test_02_permissions_api.py.
 """
 import pytest
 
@@ -65,19 +66,19 @@ def test_get_one_device(api, record):
 
 # ------------------------------------------------------------------------------
 # BE TEST 3: Add a new device
-# Request:  POST /devices with a valid device (unique serial)
+# Request:  POST /devices with a valid device (unique serial), as admin
 # Expected: 201 Created, the device comes back with an id and status 'available',
 #           and it can be read back with GET
 # Note:     201 (not 200) is the REST code for "created", as defined in the PRD
 # ------------------------------------------------------------------------------
-def test_add_new_device(api, record, new_device_payload, cleanup):
+def test_add_new_device(admin_api, record, new_device_payload, cleanup):
     """POST a new device returns 201 Created and the device can be read back"""
     record.expect("HTTP 201 Created")
     record.expect("Response has an id, status 'available', same name and serial")
     record.expect("GET /devices/{id} returns the new device")
     record.note(f"POST /devices  serial {new_device_payload['serial_number']}")
 
-    r = api.post("/devices", json=new_device_payload)
+    r = admin_api.post("/devices", json=new_device_payload)
 
     assert r.status_code == 201, r.text
     created = r.json()
@@ -87,7 +88,7 @@ def test_add_new_device(api, record, new_device_payload, cleanup):
     assert created["serial_number"] == new_device_payload["serial_number"]
     record.actual(f"HTTP {r.status_code}, id {created['id']}, status '{created['status']}'")
 
-    assert api.get(f"/devices/{created['id']}").json()["name"] == new_device_payload["name"]
+    assert admin_api.get(f"/devices/{created['id']}").json()["name"] == new_device_payload["name"]
     record.actual("Read back with GET: OK")
     record.note("The test deletes the device again when it ends")
 
@@ -99,7 +100,7 @@ def test_add_new_device(api, record, new_device_payload, cleanup):
 # Note:     422 (not 400) is FastAPI's code for invalid input, as defined in the PRD
 # ------------------------------------------------------------------------------
 @pytest.mark.parametrize("missing", REQUIRED_FIELDS)
-def test_add_device_missing_mandatory_field(api, record, new_device_payload, missing):
+def test_add_device_missing_mandatory_field(admin_api, record, new_device_payload, missing):
     """POST a device without '{missing}' is rejected with 422"""
     payload = {k: v for k, v in new_device_payload.items() if k != missing}
     record.expect("HTTP 422, error code VALIDATION_ERROR")
@@ -107,7 +108,7 @@ def test_add_device_missing_mandatory_field(api, record, new_device_payload, mis
     record.expect("No device is created")
     record.note(f"POST /devices without '{missing}'")
 
-    r = api.post("/devices", json=payload)
+    r = admin_api.post("/devices", json=payload)
 
     assert r.status_code == 422, r.text
     err = r.json()["error"]
@@ -116,7 +117,7 @@ def test_add_device_missing_mandatory_field(api, record, new_device_payload, mis
     assert missing in fields
     record.actual(f"HTTP {r.status_code}, {err['code']}, field: {', '.join(fields)}")
 
-    found = api.get(f"/devices?q={new_device_payload['serial_number']}").json()["total"]
+    found = admin_api.get(f"/devices?q={new_device_payload['serial_number']}").json()["total"]
     assert found == 0
     record.actual("No device was created")
 
@@ -179,21 +180,21 @@ def test_get_devices_by_platform(api, record, platform):
 # Expected: 200 with {"deleted": true}, and a GET afterwards returns 404
 # Note:     only devices that were never checked out or booked can be deleted (BR-9)
 # ------------------------------------------------------------------------------
-def test_delete_added_device(api, record, new_device_payload):
+def test_delete_added_device(admin_api, record, new_device_payload):
     """DELETE a device that was just added returns 200 and the device is gone"""
     record.expect("HTTP 200 with {\"deleted\": true}")
     record.expect("GET /devices/{id} afterwards returns 404")
 
-    device_id = api.post("/devices", json=new_device_payload).json()["id"]
+    device_id = admin_api.post("/devices", json=new_device_payload).json()["id"]
     record.note(f"Added device {device_id}, then DELETE /devices/{device_id}")
 
-    r = api.delete(f"/devices/{device_id}")
+    r = admin_api.delete(f"/devices/{device_id}")
 
     assert r.status_code == 200, r.text
     assert r.json() == {"deleted": True, "id": device_id}
     record.actual(f"HTTP {r.status_code}, body {r.json()}")
 
-    after = api.get(f"/devices/{device_id}")
+    after = admin_api.get(f"/devices/{device_id}")
     assert after.status_code == 404
     record.actual(f"GET afterwards: HTTP {after.status_code} ({after.json()['error']['code']})")
 
@@ -203,24 +204,24 @@ def test_delete_added_device(api, record, new_device_payload):
 # Request:  POST /devices, then POST /devices again with the identical body
 # Expected: the 2nd call returns 409 DUPLICATE_SERIAL (BR-8); only one device exists
 # ------------------------------------------------------------------------------
-def test_add_same_device_twice_is_rejected(api, record, new_device_payload, cleanup):
+def test_add_same_device_twice_is_rejected(admin_api, record, new_device_payload, cleanup):
     """POST exactly the same device twice: the second call returns 409"""
     record.expect("1st POST: HTTP 201")
     record.expect("2nd POST with the same body: HTTP 409, code DUPLICATE_SERIAL, rule BR-8")
     record.expect("Only one device with that serial exists")
     record.note(f"POST /devices twice, serial {new_device_payload['serial_number']}")
 
-    first = api.post("/devices", json=new_device_payload)
+    first = admin_api.post("/devices", json=new_device_payload)
     assert first.status_code == 201, first.text
     cleanup.append(first.json()["id"])
     record.actual(f"1st POST: HTTP {first.status_code}, id {first.json()['id']}")
 
-    second = api.post("/devices", json=new_device_payload)
+    second = admin_api.post("/devices", json=new_device_payload)
 
     assert second.status_code == 409, second.text
     err = second.json()["error"]
     assert err["code"] == "DUPLICATE_SERIAL" and err["rule"] == "BR-8"
     record.actual(f"2nd POST: HTTP {second.status_code}, {err['code']} ({err['rule']}): {err['message']}")
 
-    assert api.get(f"/devices?q={new_device_payload['serial_number']}").json()["total"] == 1
+    assert admin_api.get(f"/devices?q={new_device_payload['serial_number']}").json()["total"] == 1
     record.actual("Exactly one device with that serial")

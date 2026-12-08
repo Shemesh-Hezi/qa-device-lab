@@ -3,6 +3,7 @@
 {% set active = 'devices' %}
 {% block title %}Devices{% endblock %}
 {% block body %}
+{% macro x_icon() -%}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>{%- endmacro %}
 {% macro sort_th(key, label, extra_class='') -%}
   {%- set asc = sort == key -%}{%- set desc = sort == '-' ~ key -%}
   <th class="sortable {{ extra_class }} {{ 'sorted' if asc or desc }}" aria-sort="{{ 'ascending' if asc else 'descending' if desc else 'none' }}">
@@ -52,9 +53,12 @@
       </select>
       {% if f.q or f.platform or f.status %}<a class="link-btn" href="/" data-testid="clear-filters">Clear</a>{% endif %}
     </form>
-    <button class="btn btn-dark" onclick="openModal('device-modal')" data-testid="new-device">
+    {% set is_admin = user.role == 'admin' %}
+    <span class="{{ '' if is_admin else 'tip' }}" {% if not is_admin %}data-tip="Admin feature"{% endif %}>
+    <button class="btn btn-dark {{ '' if is_admin else 'is-disabled' }}" {% if is_admin %}onclick="openModal('device-modal')"{% endif %}
+            aria-disabled="{{ 'false' if is_admin else 'true' }}" data-testid="new-device">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>New device
-    </button>
+    </button></span>
   </div>
 
   <div class="count-label" data-testid="result-count">{{ total }} device{{ '' if total == 1 else 's' }}<span class="sel-count" id="sel-count" data-testid="selected-count"></span></div>
@@ -67,6 +71,7 @@
         <th class="col-exp"></th>
         {{ sort_th('name', 'Device') }}{{ sort_th('os', 'OS') }}{{ sort_th('serial', 'Serial', 'hide-sm') }}
         {{ sort_th('location', 'Location', 'hide-sm') }}{{ sort_th('status', 'Status') }}{{ sort_th('holder', 'Holder / booked by') }}
+        <th class="col-del"><span class="sr-only">Delete</span></th>
       </tr></thead>
       <tbody>
       {% for d in devices %}
@@ -90,6 +95,12 @@
                   <div class="sub">{% if d.holder %}due {{ when(d.due_at) }}{% else %}booked until {{ when(d.booked_until) }}{% endif %}</div></div></div>
             {% elif not d.next_booking_at %}<span class="muted-dash">–</span>{% endif %}
             {% if d.next_booking_at %}<div class="sub next-small" data-testid="next-booking">next: {{ d.next_booking_by }}, {{ when(d.next_booking_at) }}</div>{% endif %}</td>
+          <td class="col-del" onclick="event.stopPropagation()">
+            {% if user.role == 'admin' %}
+            <button class="del-btn" data-name="{{ d.name }}" onclick="askDelete({{ d.id }}, this.dataset.name)" aria-label="Delete {{ d.name }}" data-testid="delete-device">{{ x_icon() }}</button>
+            {% else %}
+            <span class="tip tip-left" data-tip="Admin feature"><button class="del-btn is-disabled" aria-disabled="true" aria-label="Delete (admin feature)" data-testid="delete-device">{{ x_icon() }}</button></span>
+            {% endif %}</td>
         </tr>
         <tr class="detail-row {{ 'alt' if loop.index is even }}" id="detail-{{ d.id }}" hidden data-testid="device-details-row">
           <td></td><td></td>
@@ -101,9 +112,10 @@
           <td></td>
           <td><div class="kv-item"><span class="k">Next booking</span>{% if d.next_booking_at %}{{ d.next_booking_by }}, {{ when(d.next_booking_at) }}{% else %}–{% endif %}</div>
             <a class="btn btn-sm" href="/devices/{{ d.id }}/view" data-testid="open-device">Open device page ›</a></td>
+          <td></td>
         </tr>
       {% else %}
-        <tr><td colspan="8" class="empty" data-testid="empty-state">No devices match these filters.</td></tr>
+        <tr><td colspan="9" class="empty" data-testid="empty-state">No devices match these filters.</td></tr>
       {% endfor %}
       </tbody>
     </table>
@@ -131,7 +143,31 @@
       </form>
     </div>
   </div>
+<div class="modal-back" id="confirm-modal" data-testid="confirm-modal">
+  <div class="card modal confirm" role="alertdialog" aria-labelledby="confirm-title">
+    <h2 id="confirm-title" data-testid="confirm-title">Are you sure?</h2>
+    <p class="sub">Delete <b id="confirm-name" data-testid="confirm-name"></b>? This can't be undone.</p>
+    <div class="form-actions">
+      <button class="btn btn-danger-solid" id="confirm-yes" data-testid="confirm-yes">Yes</button>
+      <button class="btn" onclick="closeModal('confirm-modal')" data-testid="confirm-no">No</button>
+    </div>
+  </div>
+</div>
 <script>
+let deleteId = null;
+function askDelete(id, name) {
+  deleteId = id;
+  document.getElementById("confirm-name").textContent = name;
+  openModal("confirm-modal");
+  document.getElementById("confirm-no").focus();
+}
+document.getElementById("confirm-yes").addEventListener("click", async () => {
+  try {
+    await api("DELETE", `/devices/${deleteId}`);
+    sessionStorage.setItem("flash", "Device deleted");
+    location.reload();
+  } catch (e) { closeModal("confirm-modal"); showError(e); }
+});
 function toggleRow(btn, id) {
   const row = document.getElementById("detail-" + id);
   row.hidden = !row.hidden;
