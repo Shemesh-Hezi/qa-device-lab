@@ -62,8 +62,12 @@ def new_device_payload() -> dict:
 
 @pytest.fixture
 def cleanup(admin_api):
-    """Collects ids of devices a test created and deletes them afterwards (as admin), even if the test failed."""
+    """Collects ids of devices a test created and removes them afterwards (as admin), even if the test failed.
+
+    A device that was checked out or booked can't be deleted (BR-9), so it is retired instead.
+    """
     created: list[int] = []
     yield created
     for device_id in created:
-        admin_api.delete(f"/devices/{device_id}")
+        if admin_api.delete(f"/devices/{device_id}").status_code == 409:
+            admin_api.post(f"/devices/{device_id}/status", json={"status": "retired"})

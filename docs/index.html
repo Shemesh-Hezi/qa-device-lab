@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QA Device Lab · Hezi Shemesh</title>
-  <meta name="description" content="QA Device Lab: a FastAPI app for checking out and booking shared test devices, with 236 automated tests across three layers: API and rules, live REST API, and Playwright UI. A QA portfolio project by Hezi Shemesh.">
+  <meta name="description" content="QA Device Lab: a FastAPI app for checking out and booking shared test devices, with 256 automated tests across three layers: API and rules, live REST API, and Playwright UI. A QA portfolio project by Hezi Shemesh.">
   <meta property="og:title" content="QA Device Lab · Hezi Shemesh">
-  <meta property="og:description" content="A real app built to show how I test: 236 automated tests (API, live REST, Playwright UI), 92% coverage.">
+  <meta property="og:description" content="A real app built to show how I test: 256 automated tests (API, live REST, Playwright UI), 92% coverage.">
   <meta property="og:image" content="img/devices.png">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23d6246e'/><rect x='8' y='4' width='8' height='16' rx='2' fill='none' stroke='white' stroke-width='2'/></svg>">
   <style>
@@ -93,6 +93,17 @@
     .id { font-weight: 700; white-space: nowrap; }
 
     .split { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+    details.catalog { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin-top: 12px; padding: 0 18px; }
+    details.catalog > summary { cursor: pointer; padding: 14px 0; font-size: 16px; list-style-position: inside; }
+    details.catalog[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+    details.catalog h4 { margin: 18px 0 8px; font-size: 14px; font-weight: 600; }
+    details.catalog .muted { color: var(--muted); font-weight: 400; }
+    table.cat { margin-bottom: 8px; font-size: 14px; }
+    table.cat td { padding: 7px 12px; }
+    table.cat td:last-child { width: 44%; color: var(--muted); }
+    table.cat td code { white-space: normal; word-break: break-all; }
+    .runs { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--accent);
+      background: var(--accent-soft); border-radius: 999px; padding: 0 7px; cursor: help; }
     ul.ticks { list-style: none; padding: 0; margin: 0; }
     ul.ticks li { padding: 8px 0 8px 30px; position: relative; border-bottom: 1px solid #ececf1; }
     ul.ticks li:last-child { border-bottom: 0; }
@@ -158,7 +169,7 @@
       The live app runs on a free server: the first load can take about a minute, and the demo data resets on its own.</p>
 
     <div class="stats">
-      <div class="stat"><b>236</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>256</b><span>automated tests, all passing</span></div>
       <div class="stat"><b>3</b><span>test layers: API &amp; rules · live REST API · Playwright UI</span></div>
       <div class="stat"><b>92%</b><span>code coverage</span></div>
       <div class="stat"><b>10</b><span>business rules, each with its own tests</span></div>
@@ -194,6 +205,11 @@
         <div class="txt"><h3>My Devices</h3>
           <p>What you hold right now (and how close you are to the limit), with one-click return, plus your upcoming bookings.</p></div>
       </div>
+      <div class="feature">
+        <a href="img/download-csv.png"><img src="img/download-csv.png" alt="Devices page with the green Download CSV button"></a>
+        <div class="txt"><h3>Download CSV, scoped by role</h3>
+          <p>The admin downloads every device; a tester gets only the devices he holds or has booked. Cells that could run as Excel formulas are escaped.</p></div>
+      </div>
     </div>
   </section>
 
@@ -204,14 +220,14 @@
     <table>
       <thead><tr><th>Layer</th><th>Tests</th><th>Tool</th><th>What it covers</th><th>How it runs</th></tr></thead>
       <tbody>
-        <tr><td class="id">API &amp; business rules</td><td><b>183</b></td><td>pytest + FastAPI TestClient</td>
+        <tr><td class="id">API &amp; business rules</td><td><b>196</b></td><td>pytest + FastAPI TestClient</td>
           <td>Every endpoint (positive, negative, boundary, validation, auth) and one section per rule, named by rule ID
             (<code>test_br02_fourth_checkout_is_rejected</code>)</td><td>In-process, fresh in-memory DB per test, ~15 s</td></tr>
-        <tr><td class="id">Live REST API</td><td><b>24</b></td><td>pytest + httpx</td>
+        <tr><td class="id">Live REST API</td><td><b>28</b></td><td>pytest + httpx</td>
           <td>Like a Postman collection over real HTTP: get all / one, add (201), missing fields (422), filter by status and platform,
-            delete (200), duplicate (409). Roles: a tester gets 403 on add / delete / retire but can edit and mark broken; the admin can do all three. Cleans up every device it adds</td><td>Against a running app: <code>run_tests.py --be</code></td></tr>
-        <tr><td class="id">UI end-to-end</td><td><b>29</b></td><td>Playwright + Page Objects</td>
-          <td>Login (wrong user, wrong password, success), search, status tabs, summary cards, platform filter, Clear, add device (Cancel / Save). Roles: a tester sees New device, delete and Retire greyed out with an "Admin feature" tooltip and can edit a device; the admin deletes (Are you sure? Yes / No) and retires</td>
+            delete (200), duplicate (409). Roles: a tester gets 403 on add / delete / retire but can edit and mark broken; the admin can do all three. CSV download: the admin gets every device, a tester exactly his own, 401 without login. Cleans up every device it adds</td><td>Against a running app: <code>run_tests.py --be</code></td></tr>
+        <tr><td class="id">UI end-to-end</td><td><b>32</b></td><td>Playwright + Page Objects</td>
+          <td>Login (wrong user, wrong password, success), search, status tabs, summary cards, platform filter, Clear, add device (Cancel / Save). Roles: a tester sees New device, delete and Retire greyed out with an "Admin feature" tooltip and can edit a device; the admin deletes (Are you sure? Yes / No) and retires. Download CSV: green button, real file download, rows checked against the API for admin and tester</td>
           <td>In a real browser: <code>run_tests.py --ui</code>, headless or <code>--headed</code></td></tr>
       </tbody>
     </table>
@@ -267,6 +283,236 @@
     <span class="k">assert</span> page.context.request.get(<span class="s">"/auth/me"</span>).status == 401
     record.actual(<span class="s">"Error shown, still on /login, /auth/me = 401"</span>)</pre>
     </div>
+    <!-- test-catalog:start -->
+<h3 id="catalog" style="margin-top:34px">Every test, by suite</h3>
+<p class="section-lead">All 256 tests, listed from the code by <code>scripts/build_test_catalog.py</code>. Open a suite to see each test and what it checks.</p>
+<details class="catalog"><summary><b>API &amp; business rules</b> · 196 tests<span class="muted"> · pytest + FastAPI TestClient, in-process</span></summary>
+<h4><code>tests/api/test_auth.py</code> <span class="muted">· 26</span></h4>
+<table class="cat"><tbody>
+<tr><td>Login returns token user and cookie</td><td><code>test_login_returns_token_user_and_cookie</code></td></tr>
+<tr><td>Cookie from login is enough to call the api</td><td><code>test_cookie_from_login_is_enough_to_call_the_api</code></td></tr>
+<tr><td>Bad credentials get the same 401 <span class="runs" title="hezi-qa-wrong-password, nobody-Secret123, HEZI-Secret123">×3</span></td><td><code>test_bad_credentials_get_the_same_401</code></td></tr>
+<tr><td>Inactive user cannot log in</td><td><code>test_inactive_user_cannot_log_in</code></td></tr>
+<tr><td>Login validation <span class="runs" title="payload0, payload1, payload2">×3</span></td><td><code>test_login_validation</code></td></tr>
+<tr><td>Protected endpoints need login <span class="runs" title="GET-/devices, POST-/devices, GET-/devices/1, PATCH-/devices/1, DELETE-/devices/1, POST-/devices/1/checkout, POST-/devices/1/return, POST-/devices/1/status, POST-/bookings, DELETE-/bookings/1, GET-/bookings/me, GET-/me/devices, GET-/auth/me">×13</span></td><td><code>test_protected_endpoints_need_login</code></td></tr>
+<tr><td>Garbage token is rejected</td><td><code>test_garbage_token_is_rejected</code></td></tr>
+<tr><td>Logout kills the token</td><td><code>test_logout_kills_the_token</code></td></tr>
+<tr><td>Session expires</td><td><code>test_session_expires</code></td></tr>
+<tr><td>Health is public</td><td><code>test_health_is_public</code></td></tr>
+</tbody></table>
+<h4><code>tests/api/test_bookings.py</code> <span class="muted">· 17</span></h4>
+<table class="cat"><tbody>
+<tr><td>Create booking</td><td><code>test_create_booking</code></td></tr>
+<tr><td>Device can be booked while checked out</td><td><code>test_device_can_be_booked_while_checked_out</code></td></tr>
+<tr><td>Bookings listed for device in time order</td><td><code>test_bookings_listed_for_device_in_time_order</code></td></tr>
+<tr><td>My bookings shows only mine and only upcoming</td><td><code>test_my_bookings_shows_only_mine_and_only_upcoming</code></td></tr>
+<tr><td>Cancel own booking</td><td><code>test_cancel_own_booking</code></td></tr>
+<tr><td>Cancelled slot can be booked again</td><td><code>test_cancelled_slot_can_be_booked_again</code></td></tr>
+<tr><td>Cannot cancel someone elses booking</td><td><code>test_cannot_cancel_someone_elses_booking</code></td></tr>
+<tr><td>Admin can cancel any booking</td><td><code>test_admin_can_cancel_any_booking</code></td></tr>
+<tr><td>Cancel twice</td><td><code>test_cancel_twice</code></td></tr>
+<tr><td>Cancel unknown booking is 404</td><td><code>test_cancel_unknown_booking_is_404</code></td></tr>
+<tr><td>Book unknown device is 404</td><td><code>test_book_unknown_device_is_404</code></td></tr>
+<tr><td>Bookings of unknown device is 404</td><td><code>test_bookings_of_unknown_device_is_404</code></td></tr>
+<tr><td>Booking validation <span class="runs" title="body0, body1, body2, body3, body4">×5</span></td><td><code>test_booking_validation</code></td></tr>
+</tbody></table>
+<h4><code>tests/api/test_checkout.py</code> <span class="muted">· 15</span></h4>
+<table class="cat"><tbody>
+<tr><td>Checkout marks device as checked out</td><td><code>test_checkout_marks_device_as_checked_out</code></td></tr>
+<tr><td>Due date with timezone offset is stored as utc</td><td><code>test_due_date_with_timezone_offset_is_stored_as_utc</code></td></tr>
+<tr><td>Checkout validation <span class="runs" title="body0, body1, body2, body3">×4</span></td><td><code>test_checkout_validation</code></td></tr>
+<tr><td>Checkout unknown device is 404</td><td><code>test_checkout_unknown_device_is_404</code></td></tr>
+<tr><td>My devices lists what i hold</td><td><code>test_my_devices_lists_what_i_hold</code></td></tr>
+<tr><td>Return ok makes device available again</td><td><code>test_return_ok_makes_device_available_again</code></td></tr>
+<tr><td>Return as broken needs a note</td><td><code>test_return_as_broken_needs_a_note</code></td></tr>
+<tr><td>Return as broken marks device broken</td><td><code>test_return_as_broken_marks_device_broken</code></td></tr>
+<tr><td>Return device that is not checked out</td><td><code>test_return_device_that_is_not_checked_out</code></td></tr>
+<tr><td>Return twice fails the second time</td><td><code>test_return_twice_fails_the_second_time</code></td></tr>
+<tr><td>Device can be checked out again after return</td><td><code>test_device_can_be_checked_out_again_after_return</code></td></tr>
+<tr><td>Overdue loan shows in my devices</td><td><code>test_overdue_loan_shows_in_my_devices</code></td></tr>
+</tbody></table>
+<h4><code>tests/api/test_devices.py</code> <span class="muted">· 62</span></h4>
+<table class="cat"><tbody>
+<tr><td>Create device returns 201 and the device</td><td><code>test_create_device_returns_201_and_the_device</code></td></tr>
+<tr><td>Created device can be read back</td><td><code>test_created_device_can_be_read_back</code></td></tr>
+<tr><td>Text fields are trimmed</td><td><code>test_text_fields_are_trimmed</code></td></tr>
+<tr><td>Create rejects invalid field <span class="runs" title="name-, name-value1, model-, platform-Windows, platform-ios, os_version-eighteen, os_version-18.1.2.3, serial_number-AB, serial_number-AB 12, serial_number-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, location-value10, notes-value11">×12</span></td><td><code>test_create_rejects_invalid_field</code></td></tr>
+<tr><td>Create rejects missing required field <span class="runs" title="name, model, platform, os_version, serial_number">×5</span></td><td><code>test_create_rejects_missing_required_field</code></td></tr>
+<tr><td>Create rejects unknown fields</td><td><code>test_create_rejects_unknown_fields</code></td></tr>
+<tr><td>Get unknown device is 404</td><td><code>test_get_unknown_device_is_404</code></td></tr>
+<tr><td>List returns page envelope</td><td><code>test_list_returns_page_envelope</code></td></tr>
+<tr><td>List filters by status and platform</td><td><code>test_list_filters_by_status_and_platform</code></td></tr>
+<tr><td>Search matches name model serial and os</td><td><code>test_search_matches_name_model_serial_and_os</code></td></tr>
+<tr><td>Retired devices are hidden unless asked</td><td><code>test_retired_devices_are_hidden_unless_asked</code></td></tr>
+<tr><td>Pagination</td><td><code>test_pagination</code></td></tr>
+<tr><td>Sort by name descending</td><td><code>test_sort_by_name_descending</code></td></tr>
+<tr><td>List rejects bad query params <span class="runs" title="page=0, page_size=0, page_size=101, status=lost, platform=Windows, sort=price">×6</span></td><td><code>test_list_rejects_bad_query_params</code></td></tr>
+<tr><td>List shows holder and due date</td><td><code>test_list_shows_holder_and_due_date</code></td></tr>
+<tr><td>Patch changes only sent fields</td><td><code>test_patch_changes_only_sent_fields</code></td></tr>
+<tr><td>Patch can clear optional field</td><td><code>test_patch_can_clear_optional_field</code></td></tr>
+<tr><td>Patch rejects invalid value</td><td><code>test_patch_rejects_invalid_value</code></td></tr>
+<tr><td>Patch unknown device is 404</td><td><code>test_patch_unknown_device_is_404</code></td></tr>
+<tr><td>Retired device cannot be edited</td><td><code>test_retired_device_cannot_be_edited</code></td></tr>
+<tr><td>Allowed status changes <span class="runs" title="available-broken, available-retired, broken-available, broken-retired">×4</span></td><td><code>test_allowed_status_changes</code></td></tr>
+<tr><td>Blocked status changes <span class="runs" title="retired-available, retired-broken, checked_out-available, checked_out-broken, available-available">×5</span></td><td><code>test_blocked_status_changes</code></td></tr>
+<tr><td>Status cannot be set to checked out directly</td><td><code>test_status_cannot_be_set_to_checked_out_directly</code></td></tr>
+<tr><td>Mark broken saves the note</td><td><code>test_mark_broken_saves_the_note</code></td></tr>
+<tr><td>Delete unused device</td><td><code>test_delete_unused_device</code></td></tr>
+<tr><td>Delete unknown device is 404</td><td><code>test_delete_unknown_device_is_404</code></td></tr>
+<tr><td>BR-9: device with checkout history cannot be deleted</td><td><code>test_br09_device_with_checkout_history_cannot_be_deleted</code></td></tr>
+<tr><td>BR-9: device with booking history cannot be deleted</td><td><code>test_br09_device_with_booking_history_cannot_be_deleted</code></td></tr>
+<tr><td>Serial can be reused after delete</td><td><code>test_serial_can_be_reused_after_delete</code></td></tr>
+<tr><td>Sort ascending and descending <span class="runs" title="serial-serial_number, location-location, status-status">×3</span></td><td><code>test_sort_ascending_and_descending</code></td></tr>
+<tr><td>Sort by os compares versions as numbers</td><td><code>test_sort_by_os_compares_versions_as_numbers</code></td></tr>
+<tr><td>Sort by holder puts free devices last both ways</td><td><code>test_sort_by_holder_puts_free_devices_last_both_ways</code></td></tr>
+<tr><td>Sort by holder includes running bookings</td><td><code>test_sort_by_holder_includes_running_bookings</code></td></tr>
+</tbody></table>
+<h4><code>tests/rules/test_booked_status.py</code> <span class="muted">· 20</span></h4>
+<table class="cat"><tbody>
+<tr><td>Fr04 device is booked while a slot is running</td><td><code>test_fr04_device_is_booked_while_a_slot_is_running</code></td></tr>
+<tr><td>Fr04 future booking does not make device booked yet</td><td><code>test_fr04_future_booking_does_not_make_device_booked_yet</code></td></tr>
+<tr><td>Fr04 cancelled booking does not count</td><td><code>test_fr04_cancelled_booking_does_not_count</code></td></tr>
+<tr><td>Fr04 booked starts and ends with the clock</td><td><code>test_fr04_booked_starts_and_ends_with_the_clock</code></td></tr>
+<tr><td>Fr04 cancelling the running booking frees the device</td><td><code>test_fr04_cancelling_the_running_booking_frees_the_device</code></td></tr>
+<tr><td>Someone already holding the device when a booking starts: it&#x27;s still checked out.</td><td><code>test_fr04_checked_out_wins_over_booked</code></td></tr>
+<tr><td>Fr04 other user cannot check out a booked device</td><td><code>test_fr04_other_user_cannot_check_out_a_booked_device</code></td></tr>
+<tr><td>Fr04 booking owner checks out and status becomes checked out</td><td><code>test_fr04_booking_owner_checks_out_and_status_becomes_checked_out</code></td></tr>
+<tr><td>Fr04 filter booked and available do not overlap</td><td><code>test_fr04_filter_booked_and_available_do_not_overlap</code></td></tr>
+<tr><td>Fr04 counts split available and booked</td><td><code>test_fr04_counts_split_available_and_booked</code></td></tr>
+<tr><td>Fr04 status cannot be set to booked by hand</td><td><code>test_fr04_status_cannot_be_set_to_booked_by_hand</code></td></tr>
+<tr><td>BR-4: marking unusable cancels running and future bookings <span class="runs" title="broken, retired">×2</span></td><td><code>test_br04_marking_unusable_cancels_running_and_future_bookings</code></td></tr>
+<tr><td>BR-6: booking that starts moments ago is accepted and starts now</td><td><code>test_br06_booking_that_starts_moments_ago_is_accepted_and_starts_now</code></td></tr>
+<tr><td>BR-6: booking more than 5 minutes in the past is rejected</td><td><code>test_br06_booking_more_than_5_minutes_in_the_past_is_rejected</code></td></tr>
+<tr><td>BR-6: booking that already ended is rejected</td><td><code>test_br06_booking_that_already_ended_is_rejected</code></td></tr>
+<tr><td>Fr04 available device shows its next booking</td><td><code>test_fr04_available_device_shows_its_next_booking</code></td></tr>
+<tr><td>Fr04 running booking is not the next booking</td><td><code>test_fr04_running_booking_is_not_the_next_booking</code></td></tr>
+<tr><td>Fr04 no next booking when none are coming</td><td><code>test_fr04_no_next_booking_when_none_are_coming</code></td></tr>
+<tr><td>Fr04 next booking shows in the list</td><td><code>test_fr04_next_booking_shows_in_the_list</code></td></tr>
+</tbody></table>
+<h4><code>tests/rules/test_br10_admin_only.py</code> <span class="muted">· 10</span></h4>
+<table class="cat"><tbody>
+<tr><td>BR-10: tester cannot add a device</td><td><code>test_br10_tester_cannot_add_a_device</code></td></tr>
+<tr><td>BR-10: tester cannot delete a device</td><td><code>test_br10_tester_cannot_delete_a_device</code></td></tr>
+<tr><td>BR-10: tester cannot retire a device <span class="runs" title="available, broken">×2</span></td><td><code>test_br10_tester_cannot_retire_a_device</code></td></tr>
+<tr><td>A tester gets 403 even for an invalid body, so the API reveals nothing about what an admin could send.</td><td><code>test_br10_admin_only_is_checked_before_validation</code></td></tr>
+<tr><td>BR-10: admin can add delete and retire</td><td><code>test_br10_admin_can_add_delete_and_retire</code></td></tr>
+<tr><td>BR-10: tester can mark broken and fixed</td><td><code>test_br10_tester_can_mark_broken_and_fixed</code></td></tr>
+<tr><td>Editing stays open to every user (decided in the PRD).</td><td><code>test_br10_tester_can_still_edit_a_device</code></td></tr>
+<tr><td>Legacy demo users are renamed once</td><td><code>test_legacy_demo_users_are_renamed_once</code></td></tr>
+<tr><td>Legacy rename never overwrites an existing user</td><td><code>test_legacy_rename_never_overwrites_an_existing_user</code></td></tr>
+</tbody></table>
+<h4><code>tests/rules/test_br11_csv_export.py</code> <span class="muted">· 13</span></h4>
+<table class="cat"><tbody>
+<tr><td>Csv is a download with a named file</td><td><code>test_csv_is_a_download_with_a_named_file</code></td></tr>
+<tr><td>Csv has every device column</td><td><code>test_csv_has_every_device_column</code></td></tr>
+<tr><td>Csv needs login</td><td><code>test_csv_needs_login</code></td></tr>
+<tr><td>BR-11: admin gets every device</td><td><code>test_br11_admin_gets_every_device</code></td></tr>
+<tr><td>BR-11: tester gets only devices he holds or has booked</td><td><code>test_br11_tester_gets_only_devices_he_holds_or_has_booked</code></td></tr>
+<tr><td>BR-11: tester with nothing gets only the header</td><td><code>test_br11_tester_with_nothing_gets_only_the_header</code></td></tr>
+<tr><td>BR-11: returned device drops out of the tester csv</td><td><code>test_br11_returned_device_drops_out_of_the_tester_csv</code></td></tr>
+<tr><td>Csv values match the api</td><td><code>test_csv_values_match_the_api</code></td></tr>
+<tr><td>Csv shows the computed booked status</td><td><code>test_csv_shows_the_computed_booked_status</code></td></tr>
+<tr><td>Csv cells cannot run as excel formulas <span class="runs" title="=HYPERLINK(&quot;http://x&quot;), +1+1, -2, @SUM(A1)">×4</span></td><td><code>test_csv_cells_cannot_run_as_excel_formulas</code></td></tr>
+</tbody></table>
+<h4><code>tests/rules/test_business_rules.py</code> <span class="muted">· 33</span></h4>
+<table class="cat"><tbody>
+<tr><td>BR-1: checked out device cannot be checked out again</td><td><code>test_br01_checked_out_device_cannot_be_checked_out_again</code></td></tr>
+<tr><td>BR-1: same user cannot check out twice</td><td><code>test_br01_same_user_cannot_check_out_twice</code></td></tr>
+<tr><td>Safety net under the service rule: a unique partial index on open checkouts.</td><td><code>test_br01_database_allows_only_one_open_checkout_per_device</code></td></tr>
+<tr><td>BR-2: fourth checkout is rejected</td><td><code>test_br02_fourth_checkout_is_rejected</code></td></tr>
+<tr><td>BR-2: returning one frees a slot</td><td><code>test_br02_returning_one_frees_a_slot</code></td></tr>
+<tr><td>BR-2: limit is per user</td><td><code>test_br02_limit_is_per_user</code></td></tr>
+<tr><td>BR-3: non holder cannot return</td><td><code>test_br03_non_holder_cannot_return</code></td></tr>
+<tr><td>BR-3: admin can return for someone else</td><td><code>test_br03_admin_can_return_for_someone_else</code></td></tr>
+<tr><td>BR-4: unusable device cannot be checked out <span class="runs" title="broken, retired">×2</span></td><td><code>test_br04_unusable_device_cannot_be_checked_out</code></td></tr>
+<tr><td>BR-4: unusable device cannot be booked <span class="runs" title="broken, retired">×2</span></td><td><code>test_br04_unusable_device_cannot_be_booked</code></td></tr>
+<tr><td>BR-5: overlapping booking is rejected <span class="runs" title="same slot-slot0, inside-slot1, overlaps start-slot2, overlaps end-slot3, wraps around-slot4, one minute overlap-slot5">×6</span></td><td><code>test_br05_overlapping_booking_is_rejected</code></td></tr>
+<tr><td>BR-5: touching or separate slots are allowed <span class="runs" title="ends exactly when existing starts-slot0, starts exactly when existing ends-slot1, well after-slot2">×3</span></td><td><code>test_br05_touching_or_separate_slots_are_allowed</code></td></tr>
+<tr><td>BR-5: overlap on another device is fine</td><td><code>test_br05_overlap_on_another_device_is_fine</code></td></tr>
+<tr><td>BR-6: booking end must be after start <span class="runs" title="26-24, 24-24">×2</span></td><td><code>test_br06_booking_end_must_be_after_start</code></td></tr>
+<tr><td>BR-6: booking cannot start in the past</td><td><code>test_br06_booking_cannot_start_in_the_past</code></td></tr>
+<tr><td>BR-6: checkout due date must be in the future</td><td><code>test_br06_checkout_due_date_must_be_in_the_future</code></td></tr>
+<tr><td>BR-7: loan past due is flagged overdue</td><td><code>test_br07_loan_past_due_is_flagged_overdue</code></td></tr>
+<tr><td>BR-7: returned device is never overdue</td><td><code>test_br07_returned_device_is_never_overdue</code></td></tr>
+<tr><td>BR-8: duplicate serial on create</td><td><code>test_br08_duplicate_serial_on_create</code></td></tr>
+<tr><td>BR-8: duplicate serial on edit</td><td><code>test_br08_duplicate_serial_on_edit</code></td></tr>
+<tr><td>BR-8: saving own serial again is fine</td><td><code>test_br08_saving_own_serial_again_is_fine</code></td></tr>
+<tr><td>Fr04 cannot check out during someone elses booking</td><td><code>test_fr04_cannot_check_out_during_someone_elses_booking</code></td></tr>
+<tr><td>Fr04 booking owner can check out during own slot</td><td><code>test_fr04_booking_owner_can_check_out_during_own_slot</code></td></tr>
+</tbody></table>
+</details>
+<details class="catalog"><summary><b>Live REST API (BE)</b> · 28 tests<span class="muted"> · pytest + httpx over real HTTP: run_tests.py --be</span></summary>
+<h4><code>tests/be/test_01_devices_api.py</code> <span class="muted">· 16</span></h4>
+<table class="cat"><tbody>
+<tr><td>GET all devices returns 200 and a list of complete device records</td><td><code>test_get_all_devices</code></td></tr>
+<tr><td>GET one device by id returns 200 and that device</td><td><code>test_get_one_device</code></td></tr>
+<tr><td>POST a new device returns 201 Created and the device can be read back</td><td><code>test_add_new_device</code></td></tr>
+<tr><td>POST a device without &#x27;{missing}&#x27; is rejected with 422 <span class="runs" title="name, model, platform, os_version, serial_number">×5</span></td><td><code>test_add_device_missing_mandatory_field</code></td></tr>
+<tr><td>GET only &#x27;{label}&#x27; devices returns 200 and only devices with that status <span class="runs" title="Available, Booked, Checked out, Broken">×4</span></td><td><code>test_get_devices_by_status</code></td></tr>
+<tr><td>GET only {platform} devices returns 200 and only {platform} devices <span class="runs" title="iOS, Android">×2</span></td><td><code>test_get_devices_by_platform</code></td></tr>
+<tr><td>DELETE a device that was just added returns 200 and the device is gone</td><td><code>test_delete_added_device</code></td></tr>
+<tr><td>POST exactly the same device twice: the second call returns 409</td><td><code>test_add_same_device_twice_is_rejected</code></td></tr>
+</tbody></table>
+<h4><code>tests/be/test_02_permissions_api.py</code> <span class="muted">· 8</span></h4>
+<table class="cat"><tbody>
+<tr><td>Tester adding a device gets 403 (admin feature)</td><td><code>test_tester_cannot_add_device</code></td></tr>
+<tr><td>Tester deleting a device gets 403 (admin feature)</td><td><code>test_tester_cannot_delete_device</code></td></tr>
+<tr><td>Tester retiring a device gets 403 (admin feature)</td><td><code>test_tester_cannot_retire_device</code></td></tr>
+<tr><td>Tester marking a device broken is allowed (200)</td><td><code>test_tester_can_mark_device_broken</code></td></tr>
+<tr><td>Admin retiring a device is allowed (200)</td><td><code>test_admin_can_retire_device</code></td></tr>
+<tr><td>Tester editing a device is allowed (200) and the change is saved</td><td><code>test_tester_can_edit_device</code></td></tr>
+<tr><td>Admin adding a device is allowed (201)</td><td><code>test_admin_can_add_device</code></td></tr>
+<tr><td>Admin deleting a device is allowed (200) and the device is gone</td><td><code>test_admin_can_delete_device</code></td></tr>
+</tbody></table>
+<h4><code>tests/be/test_03_csv_export_api.py</code> <span class="muted">· 4</span></h4>
+<table class="cat"><tbody>
+<tr><td>Admin&#x27;s CSV holds every device in the lab</td><td><code>test_admin_csv_has_every_device</code></td></tr>
+<tr><td>The CSV header lists every device field</td><td><code>test_csv_has_all_device_columns</code></td></tr>
+<tr><td>Tester&#x27;s CSV holds only the devices he holds or has booked</td><td><code>test_tester_csv_has_only_his_devices</code></td></tr>
+<tr><td>Downloading the CSV without logging in gets 401</td><td><code>test_csv_needs_login</code></td></tr>
+</tbody></table>
+</details>
+<details class="catalog"><summary><b>UI end-to-end</b> · 32 tests<span class="muted"> · Playwright + Page Objects: run_tests.py --ui</span></summary>
+<h4><code>tests/ui/test_01_login.py</code> <span class="muted">· 3</span></h4>
+<table class="cat"><tbody>
+<tr><td>Login with a wrong username shows an error and does not log the user in</td><td><code>test_login_with_wrong_username_shows_error_and_stays_logged_out</code></td></tr>
+<tr><td>Login with a wrong password shows an error and does not log the user in</td><td><code>test_login_with_wrong_password_shows_error_and_stays_logged_out</code></td></tr>
+<tr><td>Login with a valid username and password logs the user in</td><td><code>test_login_with_valid_credentials_opens_devices_page</code></td></tr>
+</tbody></table>
+<h4><code>tests/ui/test_02_devices_list.py</code> <span class="muted">· 16</span></h4>
+<table class="cat"><tbody>
+<tr><td>Search by device name shows that device, and only matching devices</td><td><code>test_search_finds_device_by_name</code></td></tr>
+<tr><td>Search with text that matches nothing shows the empty state</td><td><code>test_search_with_no_match_shows_empty_state</code></td></tr>
+<tr><td>Status tab &#x27;{status}&#x27; lists only devices with that status <span class="runs" title="available, booked, checked_out, broken, retired">×5</span></td><td><code>test_status_tab_shows_only_devices_with_that_status</code></td></tr>
+<tr><td>Summary card &#x27;{card}&#x27; opens the list of exactly those devices <span class="runs" title="available, booked, checked-out, broken, retired">×5</span></td><td><code>test_summary_card_opens_matching_list</code></td></tr>
+<tr><td>Summary card &#x27;Overdue&#x27; opens the checked-out list with that many overdue devices</td><td><code>test_overdue_card_opens_checked_out_list_with_overdue_devices</code></td></tr>
+<tr><td>Platform filter &#x27;{platform}&#x27; lists only {platform} devices <span class="runs" title="iOS, Android">×2</span></td><td><code>test_platform_filter_shows_only_that_platform</code></td></tr>
+<tr><td>&#x27;Clear&#x27; after filtering by platform shows all devices again</td><td><code>test_clear_link_removes_platform_filter</code></td></tr>
+</tbody></table>
+<h4><code>tests/ui/test_03_add_device.py</code> <span class="muted">· 2</span></h4>
+<table class="cat"><tbody>
+<tr><td>Fill in a new random device and click Cancel: the device is not added</td><td><code>test_add_device_then_cancel_does_not_add_it</code></td></tr>
+<tr><td>Fill in a new random device and click Save: the device is added</td><td><code>test_add_device_then_save_adds_it</code></td></tr>
+</tbody></table>
+<h4><code>tests/ui/test_04_admin_features.py</code> <span class="muted">· 8</span></h4>
+<table class="cat"><tbody>
+<tr><td>Tester: &#x27;New device&#x27; is greyed out with an &#x27;Admin feature&#x27; tooltip and does nothing</td><td><code>test_tester_sees_new_device_disabled</code></td></tr>
+<tr><td>Tester: the delete X on each row is greyed out with an &#x27;Admin feature&#x27; tooltip</td><td><code>test_tester_sees_delete_disabled</code></td></tr>
+<tr><td>Tester: &#x27;Retire&#x27; is an admin feature, &#x27;Mark broken&#x27; is open to everyone</td><td><code>test_tester_retire_disabled_mark_broken_enabled</code></td></tr>
+<tr><td>Admin: X shows &#x27;Are you sure?&#x27;; clicking No keeps the device</td><td><code>test_admin_delete_then_no_keeps_device</code></td></tr>
+<tr><td>Admin: X then Yes deletes the device</td><td><code>test_admin_delete_then_yes_deletes_device</code></td></tr>
+<tr><td>Tester: editing a device works (edit is open to every user)</td><td><code>test_tester_can_edit_device</code></td></tr>
+<tr><td>Admin: &#x27;New device&#x27;, delete X and &#x27;Retire&#x27; are enabled, with no tooltip</td><td><code>test_admin_sees_admin_buttons_enabled</code></td></tr>
+<tr><td>Admin: Retire works and the device becomes Retired</td><td><code>test_admin_can_retire_device</code></td></tr>
+</tbody></table>
+<h4><code>tests/ui/test_05_csv_download.py</code> <span class="muted">· 3</span></h4>
+<table class="cat"><tbody>
+<tr><td>&#x27;Download CSV&#x27; is a green button available to testers too</td><td><code>test_download_csv_button_is_green_for_everyone</code></td></tr>
+<tr><td>Admin: the downloaded CSV has every device</td><td><code>test_admin_downloads_every_device</code></td></tr>
+<tr><td>Tester: the downloaded CSV has only the devices he holds or has booked</td><td><code>test_tester_downloads_only_his_devices</code></td></tr>
+</tbody></table>
+</details>
+<!-- test-catalog:end -->
   </section>
 
   <section id="rules">
@@ -285,6 +531,7 @@
         <tr><td class="id">BR-8</td><td>Serial numbers are unique (case-insensitive)</td><td><code>409 DUPLICATE_SERIAL</code></td></tr>
         <tr><td class="id">BR-9</td><td>Only a device that was never checked out or booked can be deleted; otherwise retire it</td><td><code>409 DEVICE_HAS_HISTORY</code></td></tr>
         <tr><td class="id">BR-10</td><td>Only an admin can add, delete or retire a device. Testers can edit and mark broken / fixed</td><td><code>403 ADMIN_ONLY</code></td></tr>
+        <tr><td class="id">BR-11</td><td>Download CSV: the admin gets every device; a tester only the devices he holds or has booked. Cells that could run as Excel formulas are escaped</td><td>rows filtered by role</td></tr>
         <tr><td class="id">FR-4</td><td>During someone's booked slot the device is <b>Booked</b> and only they can check it out</td><td><code>409 DEVICE_BOOKED</code></td></tr>
       </tbody>
     </table>
@@ -310,8 +557,8 @@
     <h2>Reports</h2>
     <p class="section-lead">Generated from real test runs.</p>
     <div class="reports reports-4">
-      <a class="report" href="report/live.html"><b>Live run: UI + REST API</b><span>The 53 Playwright and live API tests: summary per suite, then expected / actual / comment for each test.</span><span class="go">Open report →</span></a>
-      <a class="report" href="report/index.html"><b>API &amp; rules report</b><span>All 183 in-process tests with results and timings (pytest-html).</span><span class="go">Open report →</span></a>
+      <a class="report" href="report/live.html"><b>Live run: UI + REST API</b><span>The 60 Playwright and live API tests: summary per suite, then expected / actual / comment for each test.</span><span class="go">Open report →</span></a>
+      <a class="report" href="report/index.html"><b>API &amp; rules report</b><span>All 196 in-process tests with results and timings (pytest-html).</span><span class="go">Open report →</span></a>
       <a class="report" href="coverage/index.html"><b>Coverage report</b><span>92% overall, line by line for every module.</span><span class="go">Open coverage →</span></a>
       <a class="report" href="https://github.com/Shemesh-Hezi/qa-device-lab/blob/main/docs/traceability.md"><b>Traceability matrix</b><span>Each requirement and rule mapped to the tests that cover it.</span><span class="go">Open matrix →</span></a>
     </div>
@@ -324,7 +571,7 @@
       <span class="chip">Pydantic v2</span><span class="chip">Jinja2</span><span class="chip">pytest</span><span class="chip">freezegun</span>
       <span class="chip">Playwright</span><span class="chip">httpx</span><span class="chip">pytest-html</span><span class="chip">pytest-cov</span><span class="chip">ruff</span>
     </div>
-    <p class="section-lead" style="margin-top:22px"><b>Next (Phase 2):</b> JWT login, audit history, CSV export,
+    <p class="section-lead" style="margin-top:22px"><b>Next (Phase 2):</b> JWT login, audit history,
       Docker, GitHub Actions CI running all three test layers, and performance tests.</p>
   </section>
 </main>

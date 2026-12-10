@@ -1,6 +1,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -9,6 +10,7 @@ from app.schemas.devices import DeviceCreate, DeviceOut, DevicePage, DeviceUpdat
 from app.schemas.loans import BookingOut, CheckoutOut, CheckoutRequest, ReturnRequest
 from app.security import get_current_user, require_admin
 from app.services import devices as device_service
+from app.services import export as export_service
 from app.services import loans as loan_service
 
 router = APIRouter(prefix="/devices", tags=["devices"], dependencies=[Depends(get_current_user)])
@@ -39,6 +41,17 @@ def list_devices(
 def create_device(body: DeviceCreate, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
     """Add a device. Admin only (BR-10)."""
     return device_service.to_out(db, device_service.create(db, body))
+
+
+@router.get("/export.csv", response_class=Response,
+            responses={200: {"content": {"text/csv": {}}, "description": "Devices as a CSV file"}})
+def export_csv(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """FR-2 / BR-11: admin gets every device; a tester gets only the devices he holds or has booked."""
+    return Response(
+        content=export_service.to_csv(db, user),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{export_service.filename_for(user)}"'},
+    )
 
 
 @router.get("/{device_id}", response_model=DeviceOut)

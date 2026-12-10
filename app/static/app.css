@@ -249,3 +249,7 @@ th.sortable a:hover .sort-arrows svg:not(.on) { fill: #9a9eab; }
 .btn-danger-solid { background: var(--bad); border-color: var(--bad); color: #fff; }
 .btn-danger-solid:hover { filter: brightness(.94); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Download CSV (FR-2) */
+.btn-green { background: var(--ok); color: #fff; border-color: var(--ok); text-decoration: none; }
+.btn-green:hover { background: #18734b; border-color: #18734b; }

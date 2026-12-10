@@ -54,6 +54,10 @@
       {% if f.q or f.platform or f.status %}<a class="link-btn" href="/" data-testid="clear-filters">Clear</a>{% endif %}
     </form>
     {% set is_admin = user.role == 'admin' %}
+    <a class="btn btn-green" href="/devices/export.csv" download data-testid="download-csv"
+       title="{{ 'All devices' if is_admin else 'Devices you hold or have booked' }}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download CSV
+    </a>
     <span class="{{ '' if is_admin else 'tip' }}" {% if not is_admin %}data-tip="Admin feature"{% endif %}>
     <button class="btn btn-dark {{ '' if is_admin else 'is-disabled' }}" {% if is_admin %}onclick="openModal('device-modal')"{% endif %}
             aria-disabled="{{ 'false' if is_admin else 'true' }}" data-testid="new-device">
