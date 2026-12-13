@@ -1,0 +1,18 @@
+{
+  "info": {
+    "Run date / time": "2026-12-13 19:21:21",
+    "Suites": "BE + UI",
+    "Run by": "hezi",
+    "Machine": "heziwin (Windows 11)",
+    "Python": "3.12.4",
+    "Tested URL": "http://127.0.0.1:8000",
+    "Tester user": "hezi-qa",
+    "Admin user": "admin",
+    "Browser": "chromium (headed)"
+  },
+  "stats": {
+    "total": 60,
+    "passed": 60
+  },
+  "status": "passed"
+}
