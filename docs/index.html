@@ -243,6 +243,7 @@
           <li><b>One error format</b> checked everywhere: <code>code</code>, <code>message</code>, <code>rule</code></li>
           <li><b>UI tests check the outcome, not just the screen</b>: after a failed login they ask the API who is logged in</li>
           <li><b>Own HTML run report</b>: summary per suite, then expected / actual / comment per test, with a screenshot on every UI failure</li>
+          <li><b>Allure Report</b> for all three layers: tests grouped by feature and business rule, pass / fail criteria on every test, run details and history across runs</li>
         </ul>
       </div>
       <pre class="code"><span class="c"># tests/rules/test_business_rules.py</span>
@@ -336,7 +337,7 @@
 <tr><td>Create device returns 201 and the device</td><td><code>test_create_device_returns_201_and_the_device</code></td></tr>
 <tr><td>Created device can be read back</td><td><code>test_created_device_can_be_read_back</code></td></tr>
 <tr><td>Text fields are trimmed</td><td><code>test_text_fields_are_trimmed</code></td></tr>
-<tr><td>Create rejects invalid field <span class="runs" title="name-, name-value1, model-, platform-Windows, platform-ios, os_version-eighteen, os_version-18.1.2.3, serial_number-AB, serial_number-AB 12, serial_number-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, location-value10, notes-value11">×12</span></td><td><code>test_create_rejects_invalid_field</code></td></tr>
+<tr><td>Create rejects invalid field <span class="runs" title="name-, name-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, model-, platform-Windows, platform-ios, os_version-eighteen, os_version-18.1.2.3, serial_number-AB, serial_number-AB 12, serial_number-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX, location-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, notes-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx">×12</span></td><td><code>test_create_rejects_invalid_field</code></td></tr>
 <tr><td>Create rejects missing required field <span class="runs" title="name, model, platform, os_version, serial_number">×5</span></td><td><code>test_create_rejects_missing_required_field</code></td></tr>
 <tr><td>Create rejects unknown fields</td><td><code>test_create_rejects_unknown_fields</code></td></tr>
 <tr><td>Get unknown device is 404</td><td><code>test_get_unknown_device_is_404</code></td></tr>
@@ -556,7 +557,8 @@
   <section id="reports">
     <h2>Reports</h2>
     <p class="section-lead">Generated from real test runs.</p>
-    <div class="reports reports-4">
+    <div class="reports">
+      <a class="report" href="allure/index.html"><b>Allure report: all 256 tests</b><span>Unit, BE and UI in one interactive report: grouped by feature, BR tags, pass / fail criteria and actual result per test, run details, history and trends.</span><span class="go">Open Allure →</span></a>
       <a class="report" href="report/live.html"><b>Live run: UI + REST API</b><span>The 60 Playwright and live API tests: summary per suite, then expected / actual / comment for each test.</span><span class="go">Open report →</span></a>
       <a class="report" href="report/index.html"><b>API &amp; rules report</b><span>All 196 in-process tests with results and timings (pytest-html).</span><span class="go">Open report →</span></a>
       <a class="report" href="coverage/index.html"><b>Coverage report</b><span>92% overall, line by line for every module.</span><span class="go">Open coverage →</span></a>
@@ -569,7 +571,7 @@
     <div class="chips">
       <span class="chip">Python 3.12</span><span class="chip">FastAPI</span><span class="chip">SQLAlchemy 2</span><span class="chip">SQLite</span>
       <span class="chip">Pydantic v2</span><span class="chip">Jinja2</span><span class="chip">pytest</span><span class="chip">freezegun</span>
-      <span class="chip">Playwright</span><span class="chip">httpx</span><span class="chip">pytest-html</span><span class="chip">pytest-cov</span><span class="chip">ruff</span>
+      <span class="chip">Playwright</span><span class="chip">httpx</span><span class="chip">pytest-html</span><span class="chip">Allure Report 3</span><span class="chip">pytest-cov</span><span class="chip">ruff</span>
     </div>
     <p class="section-lead" style="margin-top:22px"><b>Next (Phase 2):</b> JWT login, audit history,
       Docker, GitHub Actions CI running all three test layers, and performance tests.</p>

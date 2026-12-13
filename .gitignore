@@ -12,3 +12,5 @@ htmlcov/
 .pytest_cache/
 .ruff_cache/
 .idea/
+allure-results/
+allure-report/

@@ -1,7 +1,50 @@
-cd "C:\Users\hezi\Documents\@Hezis\Work-LeadSpace\#_Automation\Python-QA-Basics\QA Device Lab"
-.venv\Scripts\activate
-python run_tests.py --be --ui
+QA Device Lab - how to run the automatic tests
+=============================================
 
-python run_tests.py --be          # BE tests only
-python run_tests.py --ui          # UI tests only
-python run_tests.py --be --ui     # both, one after the other: BE first, then UI, one report
+1) Open PowerShell in the project folder and activate the virtual environment
+   cd "C:\Users\hezi\Documents\@Hezis\Work-LeadSpace\#_Automation\Python-QA-Basics\QA Device Lab"
+   .venv\Scripts\activate
+   (the prompt should now start with the venv name, e.g. (.venv))
+
+2) One-time setup (only the first time, or after requirements change)
+   pip install -r requirements-dev.txt
+   python -m playwright install chromium        # browser for the UI tests
+   npm install -g allure                        # Allure report tool (needs Node.js: https://nodejs.org)
+   allure --version                             # should print 3.x
+
+3) Unit tests (API + business rules) - no server needed
+   python -m pytest tests/api tests/rules -q    # 196 tests, about 15 seconds
+
+4) Live tests (BE + UI) - start the app first, in a second terminal:
+   uvicorn app.main:app --reload
+
+   python run_tests.py --be                     # BE tests only (REST API over HTTP)
+   python run_tests.py --ui                     # UI tests only (Playwright)
+   python run_tests.py --be --ui                # both, one after the other: BE first, then UI, one report
+   python run_tests.py --be --ui --allure       # same + Allure report
+   python run_tests.py --unit --be --ui --allure   # ALL 256 tests (unit too) in one Allure report
+
+   Useful extras:
+   python run_tests.py --ui --headed --slowmo 400        # watch the browser
+   python run_tests.py --be --ui -k csv                  # only tests whose name contains "csv"
+   python run_tests.py --be --base-url https://qa-device-lab.onrender.com   # against the live app
+   python run_tests.py --help                            # all options
+
+5) Reports (open automatically when the run ends; --no-open to skip)
+   Reports\<suite>-report_<date-time>.html     # custom report: summary + expected / actual / comment
+   Reports\allure-report\index.html            # Allure report, latest run (with --allure)
+   Reports\allure-runs\index.html              # list of ALL Allure runs, each with a link to its report
+   (history and trends build up automatically from run to run)
+
+6) Refresh the reports on the GitHub Pages site (then commit + push docs/)
+   python -m pytest tests/api tests/rules --html=docs/report/index.html --self-contained-html --cov=app --cov-report=html:docs/coverage
+   del docs\coverage\.gitignore
+   python run_tests.py --be --ui --report docs/report/live.html
+   python scripts/build_test_catalog.py        # "Every test, by suite" list on the site
+   python run_tests.py --unit --be --ui --allure
+   copy Reports\allure-report\index.html docs\allure\index.html    # Allure report on the site
+
+Troubleshooting
+   "No module named ..."     -> the venv is not active (step 1)
+   "allure is not recognized" -> run: npm install -g allure  (then open a new terminal)
+   CSV / new tests fail 404   -> restart uvicorn so it runs the latest code

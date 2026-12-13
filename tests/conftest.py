@@ -18,6 +18,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base, get_db
 from app.main import app
+from tests import allure_support
 from tests.factories import make_user
 
 PASSWORD = "Secret123"
@@ -170,6 +171,7 @@ def run_state(config) -> tuple[list, dict]:
 def pytest_collection_modifyitems(config, items):
     run_state(config)
     for item in items:
+        allure_support.set_title(item)
         suite = _suite_of(item)
         if suite is None:
             continue
@@ -192,6 +194,12 @@ def _title_of(item) -> str:
 def _record_for(item) -> TestRecord:
     return item.stash.setdefault(_REC, TestRecord(nodeid=item.nodeid, suite=_suite_of(item) or "",
                                                   title=_title_of(item)))
+
+
+@pytest.fixture(autouse=True)
+def allure_labels(request):
+    """Every test gets its Allure title, suite tree, feature and BR tags (no-op without --alluredir)."""
+    allure_support.labels(request.node)
 
 
 @pytest.fixture

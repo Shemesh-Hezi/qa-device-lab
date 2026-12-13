@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from html import escape
 from pathlib import Path
 
+from tests.allure_support import on_record
+
 SUITE_TITLES = {"ui": "UI tests (Playwright)", "be": "BE tests (REST API)"}
 
 
@@ -28,12 +30,15 @@ class TestRecord:
     # used by the tests
     def expect(self, text: str) -> None:
         self.expected.append(text)
+        on_record(self, "expect", text)
 
     def actual(self, text: str) -> None:
         self.actuals.append(text)
+        on_record(self, "actual", text)
 
     def note(self, text: str) -> None:
         self.comments.append(text)
+        on_record(self, "note", text)
 
 
 def _lines(items: list[str]) -> str:
