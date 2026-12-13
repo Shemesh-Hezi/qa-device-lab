@@ -37,12 +37,11 @@ QA Device Lab - how to run the automatic tests
    (history and trends build up automatically from run to run)
 
 6) Refresh the reports on the GitHub Pages site (then commit + push docs/)
-   python -m pytest tests/api tests/rules --html=docs/report/index.html --self-contained-html --cov=app --cov-report=html:docs/coverage
+   python -m pytest tests/api tests/rules --cov=app --cov-report=html:docs/coverage      # coverage report
    del docs\coverage\.gitignore
-   python run_tests.py --be --ui --report docs/report/live.html
    python scripts/build_test_catalog.py        # "Every test, by suite" list on the site
-   python run_tests.py --unit --be --ui --allure
-   copy Reports\allure-report\index.html docs\allure\index.html    # Allure report on the site
+   python run_tests.py --unit --be --ui --allure --publish    # Allure history + BE/UI report on the site
+   python run_tests.py --publish                              # or: publish the runs you already have
 
 Troubleshooting
    "No module named ..."     -> the venv is not active (step 1)

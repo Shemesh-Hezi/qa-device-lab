@@ -8,6 +8,8 @@
     python run_tests.py --ui -k login                 # only tests whose name contains "login"
     python run_tests.py --be --ui --allure            # also build an Allure report (needs the Allure CLI)
     python run_tests.py --unit --be --ui --allure     # all 256 tests, one Allure report
+    python run_tests.py --unit --be --ui --allure --publish   # ... and put the runs on the site (docs/allure)
+    python run_tests.py --publish                     # only publish the existing runs to docs/allure
 
 Both suites test a RUNNING app at --base-url. Every run writes its HTML report to the
 Reports folder (Reports/<suite>-report_<date-time>.html) and opens it in your browser when
@@ -20,6 +22,7 @@ import importlib.util
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -76,18 +79,23 @@ def parse_args() -> argparse.Namespace:
     out = p.add_argument_group("report")
     out.add_argument("--report", default=None, help="report file (default: Reports/<suite>-report_<date-time>.html)")
     out.add_argument("--no-open", action="store_true", help="don't open the report in the browser when done")
+    out.add_argument("--publish", action="store_true",
+                     help="put the newest Allure runs (docs/allure) + BE/UI report (docs/report/live.html) on the site")
     out.add_argument("--allure", action="store_true",
                      help="also build an Allure report: Reports/allure-report/index.html (needs the Allure CLI)")
 
     p.add_argument("-k", dest="keyword", help="only tests whose name matches this expression, e.g. -k login")
     args = p.parse_args()
-    if not (args.ui or args.be or args.unit):
+    if not (args.ui or args.be or args.unit or args.publish):
         p.error("choose what to run: --unit, --be, --ui (any combination)")
     return args
 
 
 def main() -> int:
     args = parse_args()
+    if args.publish and not (args.ui or args.be or args.unit):     # only publish runs that already exist
+        publish_to_site()
+        return 0
     check_environment(need_browser=args.ui, need_allure=args.allure)
 
     # unit first, then BE (fast), then UI; one pytest session, so one report with a section per live suite
@@ -129,6 +137,8 @@ def main() -> int:
         print("\nNo report was written (no tests ran?)")
     if args.allure:
         build_allure_report(args, selected, open_it=not args.no_open)
+    if args.publish:
+        publish_to_site(report if live else None)
     return int(code)
 
 
@@ -182,10 +192,10 @@ def build_allure_report(args, selected: list[str], open_it: bool) -> None:
         webbrowser.open(index.as_uri())        # the runs index: newest run on top, each row opens its report
 
 
-def write_runs_index() -> Path:
-    """Reports/allure-runs/index.html: one row per run, newest first, each linking to that run's report."""
+def write_runs_index(folder: Path = ALLURE_RUNS, on_site: bool = False) -> Path:
+    """<folder>/index.html: one row per run, newest first, each linking to that run's report."""
     rows = []
-    for n, run_json in enumerate(sorted(ALLURE_RUNS.glob("*/run.json"), reverse=True)):
+    for n, run_json in enumerate(sorted(folder.glob("*/run.json"), reverse=True)):
         data = json.loads(run_json.read_text(encoding="utf-8"))
         info, stats = data.get("info", {}), data.get("stats", {})
         total, passed = stats.get("total", 0), stats.get("passed", 0)
@@ -194,7 +204,8 @@ def write_runs_index() -> Path:
         ok = data.get("status") == "passed"
         rows.append(
             f'<tr{" class=latest" if n == 0 else ""}><td><a href="{run_json.parent.name}/index.html">'
-            f'{info.get("Run date / time", run_json.parent.name)}</a>{" <b>latest</b>" if n == 0 else ""}</td><td>{info.get("Suites", "")}</td><td>{total}</td><td class="p">{passed}</td>'
+            f'{info.get("Run date / time", run_json.parent.name)}</a>{" <b>latest</b>" if n == 0 else ""}</td>'
+            f'<td>{info.get("Suites", "")}</td><td>{total}</td><td class="p">{passed}</td>'
             f'<td class="{"f" if failed else ""}">{failed}</td><td>{stats.get("skipped", 0)}</td>'
             f'<td><span class="{"ok" if ok else "bad"}">{rate}</span></td>'
             f'<td>{info.get("Tested URL", "-")}</td><td>{info.get("Run by", "")}</td></tr>')
@@ -206,13 +217,56 @@ def write_runs_index() -> Path:
             ".ok,.bad{padding:2px 9px;border-radius:99px;font-weight:600}.ok{background:#e7f6ee;color:#1f8a5b}"
             ".bad{background:#fdecec;color:#c93636}tr.latest td{background:#fdf6f9}tr.latest b{font-size:11px;"
             "color:#fff;background:#d6246e;border-radius:99px;padding:1px 7px;margin-left:6px}</style></head><body>"
-            f"<h1>QA Device Lab - Allure runs</h1><p>{len(rows)} runs, newest first. Click a date to open that run's "
+            + ("<p><a href='../index.html'>&larr; QA Device Lab project site</a></p>" if on_site else "")
+            + f"<h1>QA Device Lab - Allure runs</h1><p>{len(rows)} runs, newest first. Click a date to open that run's "
             "report. Trends across runs are in each report's History and the overview charts.</p>"
             "<table><tr><th>Run</th><th>Suites</th><th>Total</th><th>Passed</th><th>Failed</th><th>Skipped</th>"
             "<th>Pass rate</th><th>Tested URL</th><th>Run by</th></tr>" + "".join(rows) + "</table></body></html>")
-    index = ALLURE_RUNS / "index.html"
+    index = folder / "index.html"
     index.write_text(html, encoding="utf-8")
     return index
+
+
+SITE_ALLURE = ROOT / "docs" / "allure"     # the Allure runs on the GitHub Pages site
+SITE_MAX_RUNS = 5                          # newest runs kept on the site (each report is ~5 MB)
+RUN_FOLDER = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}$")
+
+
+SITE_LIVE_REPORT = ROOT / "docs" / "report" / "live.html"     # the custom BE + UI report on the site
+
+
+def publish_to_site(live_report: Path | None = None) -> None:
+    """Copies the newest Allure runs (and their index) to docs/allure, and the newest custom
+    BE + UI report to docs/report/live.html, for GitHub Pages.
+
+    docs/allure becomes a mirror of the newest SITE_MAX_RUNS runs in Reports/allure-runs:
+    older run folders are removed from docs/allure (git history still has them).
+    """
+    runs = sorted((d for d in ALLURE_RUNS.glob("*") if d.is_dir() and (d / "run.json").exists()), reverse=True)
+    if not runs:
+        print("\nNothing to publish: no Allure runs yet. Run with --allure first.")
+        return
+    keep = runs[:SITE_MAX_RUNS]
+    SITE_ALLURE.mkdir(parents=True, exist_ok=True)
+    for old in SITE_ALLURE.iterdir():
+        if old.is_dir() and RUN_FOLDER.match(old.name) and old.name not in {r.name for r in keep}:
+            shutil.rmtree(old)
+    for run in keep:
+        target = SITE_ALLURE / run.name
+        target.mkdir(exist_ok=True)
+        for name in ("index.html", "run.json"):
+            shutil.copy2(run / name, target / name)
+    index = write_runs_index(SITE_ALLURE, on_site=True)
+    print(f"\nPublished {len(keep)} Allure run(s) to {index.parent}  (newest: {keep[0].name})")
+
+    if live_report is None or not live_report.exists():      # publishing alone: take the newest BE / UI report
+        candidates = sorted(REPORTS_DIR.glob("*report_*.html"), key=lambda f: f.stat().st_mtime, reverse=True)
+        live_report = candidates[0] if candidates else None
+    if live_report:
+        SITE_LIVE_REPORT.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(live_report, SITE_LIVE_REPORT)
+        print(f"Published the BE + UI report {live_report.name} to {SITE_LIVE_REPORT.relative_to(ROOT)}")
+    print("Commit and push docs/allure and docs/report to put them on the site.")
 
 
 if __name__ == "__main__":

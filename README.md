@@ -2,16 +2,17 @@
 
 **🌐 Project site:** https://shemesh-hezi.github.io/qa-device-lab/  
 **▶️ Live app:** https://qa-device-lab.onrender.com (demo logins: `admin / admin123` (admin), `hezi-qa / hezi123`, `dana-qa / dana123` (testers); first load can take ~1 minute)  
-**🧪 Reports:** [live UI + API run](https://shemesh-hezi.github.io/qa-device-lab/report/live.html) · [API & rules](https://shemesh-hezi.github.io/qa-device-lab/report/) · [coverage](https://shemesh-hezi.github.io/qa-device-lab/coverage/)
+**🧪 Reports:** [Allure run history (all 256 tests)](https://shemesh-hezi.github.io/qa-device-lab/allure/) · [live UI + API run](https://shemesh-hezi.github.io/qa-device-lab/report/live.html) · [coverage](https://shemesh-hezi.github.io/qa-device-lab/coverage/)
 
 A web app and REST API for checking out, booking and tracking a QA team's shared test devices.
 It's a portfolio project: the app gives a real domain with real rules, and the **test suite** is the main thing being shown:
-**236 automated tests in three layers** (183 API & business-rule tests, 24 live REST API tests, 29 Playwright UI tests), **92% coverage**, every business rule tested by ID ([traceability matrix](docs/traceability.md)).
+**256 automated tests in three layers** (196 API & business-rule tests, 28 live REST API tests, 32 Playwright UI tests), **92% coverage**, every business rule tested by ID ([traceability matrix](docs/traceability.md)).
 
 ![Devices page](docs/img/devices.png)
 
 **Phase 1 (this version):** device catalog (FR-1), check-out and return (FR-3), bookings with a live "Booked" status (FR-4), web UI (FR-7), simple login.
-**Phase 2:** JWT + Admin/Tester roles, audit history, CSV export, Playwright UI tests, Docker, GitHub Actions CI, performance tests.
+**Added since:** Admin / tester roles (BR-10), Download CSV scoped by role (FR-2, BR-11).
+**Phase 2:** JWT login, audit history, Docker, GitHub Actions CI, performance tests.
 
 ## Run it (Windows, PowerShell)
 
@@ -47,10 +48,10 @@ Every test gets a fresh in-memory database, so tests are independent and leave n
 Two suites that test a **running app** (local or the live demo), started by hand with `run_tests.py`.
 They are skipped in a normal `pytest` run.
 
-- **UI** (`tests/ui/`, 29 tests): login, search, status tabs, summary cards, platform filter, Clear, add device, admin vs tester (greyed-out buttons with the "Admin feature" tooltip, edit, delete with Yes / No, retire). Page Objects in `tests/ui/pages/`.
-- **BE** (`tests/be/`, 24 tests): REST calls over HTTP, like Postman: get all / one device, add (201), missing mandatory fields (422),
+- **UI** (`tests/ui/`, 32 tests): login, search, status tabs, summary cards, platform filter, Clear, add device, admin vs tester (greyed-out buttons with the "Admin feature" tooltip, edit, delete with Yes / No, retire), Download CSV for admin and tester. Page Objects in `tests/ui/pages/`.
+- **BE** (`tests/be/`, 28 tests): REST calls over HTTP, like Postman: get all / one device, add (201), missing mandatory fields (422),
   filter by status and platform, delete (200), duplicate device (409), and roles: a tester gets 403 on add / delete / retire
-  but can edit and mark broken; the admin can add, delete and retire. Every device a BE test adds is deleted again.
+  but can edit and mark broken; the admin can add, delete and retire; Download CSV scope per role. Every device a BE test adds is removed again.
 
 ```powershell
 pip install -r requirements-dev.txt
@@ -63,6 +64,9 @@ python run_tests.py --be --ui                    # both, one after the other (BE
 python run_tests.py --ui --headed --slowmo 400   # watch the browser
 python run_tests.py --ui -k login                # only the login tests
 python run_tests.py --be --base-url https://qa-device-lab.onrender.com   # against the live demo
+python run_tests.py --be --ui --allure           # also build an Allure report
+python run_tests.py --unit --be --ui --allure    # all 256 tests in one Allure report
+python run_tests.py --be --ui -k csv             # only the CSV tests
 python run_tests.py --help                       # all options
 ```
 
@@ -70,6 +74,40 @@ Each run writes `Reports/<suite>-report_<date-time>.html` and opens it in your b
 a summary (number of tests, date/time, who ran it, browser, results per suite), then a drill-down section per suite
 (test description, expected, actual, result, comment), with a screenshot for every failed UI test.
 Note: the UI "add device + Save" test adds a real device named `UI Test …`.
+
+**Allure report (optional, `--allure`).** Builds `Reports/allure-report/index.html` next to the usual report and opens it:
+tests grouped Unit / BE / UI → feature (Login, Device catalog, Roles & permissions, Download CSV …), readable titles,
+business-rule tags (BR-1 … BR-11), and on every test page the same Expected / Actual / Comment as the custom report.
+Labels and steps come from `tests/allure_support.py`. One-time setup (Allure 3, needs Node.js, not Java):
+
+```powershell
+pip install -r requirements-dev.txt     # includes allure-pytest
+npm install -g allure                   # the Allure command-line tool (Node.js LTS from https://nodejs.org)
+allure --version                        # should print 3.x
+```
+
+Each report shows the run details at the top (date, suites, who ran it, machine, tested URL, users, browser),
+and on every test its **pass / fail criteria** (the expectations for BE / UI tests, the `assert` checks for unit tests)
+with the actual result. **History:** every run is added to `Reports/allure-history.jsonl`, so each report has trend charts
+and a History tab per test; every run is also kept in `Reports/allure-runs/<date-time>/`, and
+`Reports/allure-runs/index.html` lists all runs (date, suites, passed / failed, pass rate) with a link to each.
+Settings are in `allurerc.mjs`. Without the Allure tool the run still works; it prints the install command instead.
+
+`run_tests.py` options:
+
+| Option | What it does |
+|---|---|
+| `--unit` / `--be` / `--ui` | which suites to run, any combination (`--unit` needs no server) |
+| `--base-url URL` | the app to test (default `http://127.0.0.1:8000`) |
+| `--user` / `--password` | tester login (default `hezi-qa` / `hezi123`) |
+| `--admin-user` / `--admin-password` | admin login for admin-only tests (default `admin` / `admin123`) |
+| `--browser chromium\|firefox\|webkit` | UI browser (default chromium) |
+| `--headed`, `--slowmo MS` | show the browser, slow it down |
+| `-k EXPR` | only tests whose name matches, e.g. `-k login` |
+| `--report FILE` | where to write the HTML report |
+| `--allure` | also build the Allure report |
+| `--publish` | put the newest 5 Allure runs (`docs/allure`) and the BE + UI report (`docs/report/live.html`) on the site; alone: publish existing runs |
+| `--no-open` | don't open the reports when done |
 
 ## Project layout
 
@@ -95,7 +133,8 @@ tests/
   ui/                live Playwright UI tests + Page Objects
   be/                live REST API tests over HTTP
   reporting.py       HTML report for the live suites
-run_tests.py         manual test runner: --ui, --be, or both
+run_tests.py         manual test runner: --unit, --be, --ui (+ --allure)
+allurerc.mjs         Allure report settings
 docs/                project site (GitHub Pages): index.html, screenshots, test + coverage reports, traceability.md
 render.yaml          live demo on Render (auto-deploy off)
 ```
@@ -166,9 +205,13 @@ Python 3.12 · FastAPI · SQLAlchemy 2 · SQLite · Pydantic v2 · Jinja2 · pyt
   To refresh the reports on the site:
   ```powershell
   # API & rules report + coverage (no running app needed)
-  python -m pytest tests/api tests/rules --html=docs/report/index.html --self-contained-html --cov=app --cov-report=html:docs/coverage
+  python -m pytest tests/api tests/rules --cov=app --cov-report=html:docs/coverage
   del docs\coverage\.gitignore        # coverage writes one that hides the report from git
-  # live UI + BE run (start the app first: uvicorn app.main:app --reload)
-  python run_tests.py --be --ui --report docs/report/live.html
+  # live UI + BE report and Allure run history (start the app first: uvicorn app.main:app --reload)
+  python run_tests.py --unit --be --ui --allure --publish
+  # the "Every test, by suite" list on the site (reads the tests, runs nothing)
+  python scripts/build_test_catalog.py
+  # or publish what you already ran (newest Allure runs + newest BE / UI report)
+  python run_tests.py --publish
   ```
 - **Live app** (Render, `render.yaml`): auto-deploy is off. To update it, push, then press **Manual Deploy** in the Render dashboard.
