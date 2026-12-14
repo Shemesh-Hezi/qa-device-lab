@@ -284,6 +284,42 @@
     <span class="k">assert</span> page.context.request.get(<span class="s">"/auth/me"</span>).status == 401
     record.actual(<span class="s">"Error shown, still on /login, /auth/me = 401"</span>)</pre>
     </div>
+    <div class="split" style="margin-top:22px">
+      <div class="card">
+        <h3>Performance test (backend only)</h3>
+        <p><code>perf_test.py</code> sends CRUD requests straight to the REST API (no browser, no UI) and grades the run
+          <b>PASS</b>, <b>FAIL</b> or <b>INVALID</b> against a written standard.</p>
+        <ul class="ticks" style="margin-top:10px">
+          <li><b>Fixed cadence</b>: one request every <code>--interval</code> ms, even if earlier ones haven't returned, so slow responses overlap the way real users do</li>
+          <li><b>Six modes</b>: each CRUD method alone for a baseline, a full lifecycle (Create &rarr; Read &rarr; Update &rarr; Read &rarr; Delete &rarr; Read must be 404), and a weighted mix</li>
+          <li><b>Pass / fail standard set from the real resources</b>: one uvicorn worker, SQLite (one writer at a time), Render free plan with 0.1 CPU and 512 MB. p95 / p99 limits per endpoint, separate for local and Render</li>
+          <li><b>Correct, not just fast</b>: every response body is checked; a quick 200 with wrong data is a failure. Status codes are shown per step, expected vs received</li>
+          <li><b>Fair runs</b>: warm-up first, at least 100 requests per method, and a send-accuracy check. If the test machine falls behind, the run is INVALID, not a FAIL of the app</li>
+          <li><b>Restore on demand</b>: a snapshot of every device is saved before the test. The HTML report has a Restore button that puts the data back and checks it matches</li>
+          <li><b>Found with it</b>: SQLite gives a deleted device's id to the next new device, so under overlapping load a read after delete can return a different device</li>
+        </ul>
+        <p style="margin-top:10px">Requirements and the full standard:
+          <a href="https://github.com/Shemesh-Hezi/qa-device-lab/blob/main/PerformanceTest/Performance-Test.md">Performance-Test.md</a></p>
+      </div>
+      <pre class="code"><span class="c"># full CRUD lifecycle, one every 200 ms, as admin</span>
+python perf_test.py <span class="k">--mode</span> lifecycle \
+    <span class="k">--count</span> <span class="s">100</span> <span class="k">--interval</span> <span class="s">200</span>
+
+RESULT: PASS
+[PASS] Send accuracy      p99 1.3 ms, max 2.3 ms
+[PASS] GET /devices/{id}  p95 7.3 ms   (limit 50)
+[PASS] POST /devices      p95 13.0 ms  (limit 100)
+[PASS] 5xx responses      0
+[PASS] Body checks        100% pass
+<span class="c"># step               expected  got   count</span>
+Create              201       201   x100
+Read                200       200   x200
+Update              200       200   x100
+Delete              200       200   x100
+Read after delete   404       404   x100
+
+Report with the Restore button: http://127.0.0.1:8765/</pre>
+    </div>
     <!-- test-catalog:start -->
 <h3 id="catalog" style="margin-top:34px">Every test, by suite</h3>
 <p class="section-lead">All 256 tests, listed from the code by <code>scripts/build_test_catalog.py</code>. Open a suite to see each test and what it checks.</p>
