@@ -1,0 +1,125 @@
+# QA Device Lab - CI pipeline
+#
+# On every push to main (and on demand from the Actions tab):
+#   1. lint (ruff)
+#   2. start the app on the runner with a fresh database
+#   3. run ALL tests: 196 unit + 28 BE (REST API over HTTP) + 32 UI (Playwright, Chromium)
+#   4. build the reports: Allure (with history across runs), the BE + UI report, coverage, test catalog
+#   5. publish the GitHub Pages site with the fresh reports - only when every test passed
+#
+# It never deploys the app to Render: that stays a manual step (Render dashboard > Manual Deploy).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:            # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: read
+
+concurrency:                    # a newer push cancels an older run still in progress
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SITE_URL: https://shemesh-hezi.github.io/qa-device-lab
+  APP_URL: http://127.0.0.1:8000
+  APP_ENV: ci
+  DATABASE_URL: sqlite:///./data/ci.db       # a fresh database for every run
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  test:
+    name: Lint + all tests + reports
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Set up Node.js (for the Allure command-line tool)
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+          npm install -g allure
+          allure --version
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Start the app on the runner
+        run: |
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > Reports-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS "$APP_URL/health"; then echo; echo "App is up"; exit 0; fi
+            sleep 1
+          done
+          echo "The app did not start:"; cat Reports-server.log; exit 1
+
+      - name: Bring back the Allure history from earlier runs
+        run: python scripts/ci_restore_allure.py "$SITE_URL"
+
+      - name: Run all tests (unit + BE + UI) with Allure, coverage, and publish into docs/
+        env:
+          PYTEST_ADDOPTS: --cov=app --cov-report=html:docs/coverage --cov-report=term
+        run: python run_tests.py --unit --be --ui --allure --publish --no-open --base-url "$APP_URL"
+
+      - name: Update the test catalog on the site
+        if: success()
+        run: python scripts/build_test_catalog.py
+
+      - name: Keep the reports of this run (downloadable from the run page)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-run-${{ github.run_number }}
+          path: |
+            Reports/
+            Reports-server.log
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Package the site for GitHub Pages
+        if: success() && github.event_name != 'pull_request'
+        run: rm -f docs/coverage/.gitignore
+
+      - name: Upload the site
+        if: success() && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+
+  publish:
+    name: Publish the site (GitHub Pages)
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5

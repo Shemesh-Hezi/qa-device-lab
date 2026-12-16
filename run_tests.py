@@ -151,6 +151,15 @@ def _run_info(args, selected: list[str], started: datetime) -> dict:
         "Machine": f"{platform.node()} ({platform.system()} {platform.release()})",
         "Python": platform.python_version(),
     }
+    if os.environ.get("GITHUB_ACTIONS") == "true":            # running in the CI pipeline
+        env = os.environ
+        run_no, event = env.get("GITHUB_RUN_NUMBER", "?"), env.get("GITHUB_EVENT_NAME", "")
+        info["Run by"] = f"GitHub Actions, run #{run_no} ({event})"
+        info["Triggered by"] = env.get("GITHUB_ACTOR", "")
+        info["Commit"] = f"{env.get('GITHUB_SHA', '')[:7]} on {env.get('GITHUB_REF_NAME', '')}"
+        info["CI run"] = (f"{env.get('GITHUB_SERVER_URL', '')}/{env.get('GITHUB_REPOSITORY', '')}"
+                          f"/actions/runs/{env.get('GITHUB_RUN_ID', '')}")
+        info["Machine"] = f"GitHub-hosted runner ({platform.system()} {platform.release()})"
     if any(s in ("be", "ui") for s in selected):
         info["Tested URL"] = args.base_url
         info["Tester user"] = args.user
@@ -257,6 +266,11 @@ def publish_to_site(live_report: Path | None = None) -> None:
         for name in ("index.html", "run.json"):
             shutil.copy2(run / name, target / name)
     index = write_runs_index(SITE_ALLURE, on_site=True)
+    # for the CI pipeline: the list of published runs and the history, so the next run can continue them
+    (SITE_ALLURE / "runs.json").write_text(json.dumps([r.name for r in keep]), encoding="utf-8")
+    history = REPORTS_DIR / "allure-history.jsonl"
+    if history.exists():
+        shutil.copy2(history, SITE_ALLURE / "history.jsonl")
     print(f"\nPublished {len(keep)} Allure run(s) to {index.parent}  (newest: {keep[0].name})")
 
     if live_report is None or not live_report.exists():      # publishing alone: take the newest BE / UI report

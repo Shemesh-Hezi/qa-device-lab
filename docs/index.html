@@ -104,6 +104,19 @@
     table.cat td code { white-space: normal; word-break: break-all; }
     .runs { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--accent);
       background: var(--accent-soft); border-radius: 999px; padding: 0 7px; cursor: help; }
+    .pipe { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin: 22px 0 8px; counter-reset: step; }
+    .pipe .st { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 12px; }
+    .pipe .st::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 22px; height: 22px;
+      border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+    .pipe .st b { display: block; font-size: 15px; margin-bottom: 4px; }
+    .pipe .st span { color: var(--muted); font-size: 13px; line-height: 1.45; display: block; }
+    .pipe .st:not(:last-child)::after { content: "→"; position: absolute; right: -10px; top: 50%; transform: translate(50%, -50%);
+      color: var(--accent); font-weight: 700; z-index: 1; }
+    .pipe .st.gate { border-color: var(--ok); }
+    .manual { display: flex; gap: 12px; align-items: center; background: #fff8ec; border: 1px dashed #e0a23a; border-radius: var(--radius);
+      padding: 12px 16px; margin: 12px 0 0; font-size: 14.5px; }
+    .manual b { white-space: nowrap; }
+    @media (max-width: 900px) { .pipe { grid-template-columns: repeat(2, 1fr); } .pipe .st::after { display: none; } }
     ul.ticks { list-style: none; padding: 0; margin: 0; }
     ul.ticks li { padding: 8px 0 8px 30px; position: relative; border-bottom: 1px solid #ececf1; }
     ul.ticks li:last-child { border-bottom: 0; }
@@ -146,6 +159,7 @@
       <a href="#testing">How I tested it</a>
       <a href="#rules">Business rules</a>
       <a href="#bugs">Bugs found</a>
+      <a href="#cicd">CI/CD</a>
       <a href="#reports">Reports</a>
     </nav>
     <div class="spacer"></div>
@@ -590,6 +604,57 @@ Report with the Restore button: http://127.0.0.1:8765/</pre>
     </div>
   </section>
 
+  <section id="cicd">
+    <h2>CI/CD pipeline</h2>
+    <p class="section-lead">Every push to <code>main</code> starts a GitHub Actions run on a clean machine: lint, all 256 tests against
+      a freshly started app, then the reports. The site you are reading is published by that pipeline, and only when every test passed.
+      <a href="https://github.com/Shemesh-Hezi/qa-device-lab/actions/workflows/ci.yml"><img alt="CI status"
+      src="https://github.com/Shemesh-Hezi/qa-device-lab/actions/workflows/ci.yml/badge.svg" style="vertical-align:middle;margin-left:6px"></a></p>
+
+    <div class="pipe">
+      <div class="st"><b>Push</b><span>to main, a pull request, or "Run workflow" by hand</span></div>
+      <div class="st"><b>Lint</b><span><code>ruff check .</code> &ndash; style or import errors stop the run</span></div>
+      <div class="st"><b>Start the app</b><span>uvicorn on the runner, fresh SQLite database, waits for <code>/health</code></span></div>
+      <div class="st gate"><b>256 tests</b><span>196 unit &middot; 28 BE over HTTP &middot; 32 UI in Chromium. Any failure = red run</span></div>
+      <div class="st"><b>Reports</b><span>Allure with history, BE + UI report, coverage, test catalog</span></div>
+      <div class="st"><b>Publish site</b><span>GitHub Pages, only if all tests passed</span></div>
+    </div>
+    <div class="manual"><b>Deploy the app &rarr; manual, by choice.</b>
+      <span>The pipeline never deploys to Render. A green run means the code is safe to release; I deploy it myself when I decide to
+      (Render &rarr; Manual Deploy).</span></div>
+
+    <div class="split" style="margin-top:22px">
+      <div class="card">
+        <h3>Why it is built this way</h3>
+        <ul class="ticks" style="margin-top:10px">
+          <li><b>Tests gate the reports</b>: the site only changes after a fully green run, so what you see here always comes from passing code</li>
+          <li><b>Real end-to-end, not mocks</b>: the BE and UI suites hit a real running app over HTTP and in a real browser, on every push</li>
+          <li><b>Clean slate every run</b>: new machine, new database, demo data seeded at start, so no test depends on leftovers</li>
+          <li><b>History survives</b>: each run downloads the previous Allure history from this site, adds itself and publishes it back, so trends keep growing</li>
+          <li><b>Traceable</b>: every Allure report shows the CI run number, commit, who triggered it and a link back to the run</li>
+          <li><b>Failures are debuggable</b>: reports, screenshots and the server log are attached to every run for 30 days, also when it fails</li>
+          <li><b>Fast feedback</b>: pip cache, and a newer push cancels an older run still in progress; a full run takes about 5 minutes</li>
+          <li><b>Deploy stays a human decision</b>: CI proves the build is good; releasing it to the live app is a separate, deliberate step</li>
+        </ul>
+        <p style="margin-top:10px"><a href="https://github.com/Shemesh-Hezi/qa-device-lab/blob/main/.github/workflows/ci.yml">The workflow file</a>
+          &middot; <a href="https://github.com/Shemesh-Hezi/qa-device-lab/actions">All runs on GitHub</a>
+          &middot; <a href="allure/index.html">Allure run history</a></p>
+      </div>
+      <pre class="code"><span class="c"># .github/workflows/ci.yml (core steps)</span>
+<span class="k">on</span>: push to main, pull requests, manual
+
+- run: ruff check .
+- run: uvicorn app.main:app &amp;      <span class="c"># fresh DB</span>
+- run: python scripts/ci_restore_allure.py
+- run: python run_tests.py --unit --be --ui \
+         --allure --publish
+- uses: actions/upload-artifact    <span class="c"># always</span>
+- uses: actions/deploy-pages       <span class="c"># only if green</span>
+
+<span class="c"># not here on purpose: deploy to Render</span></pre>
+    </div>
+  </section>
+
   <section id="reports">
     <h2>Reports</h2>
     <p class="section-lead">Generated from real test runs.</p>
@@ -606,10 +671,9 @@ Report with the Restore button: http://127.0.0.1:8765/</pre>
     <div class="chips">
       <span class="chip">Python 3.12</span><span class="chip">FastAPI</span><span class="chip">SQLAlchemy 2</span><span class="chip">SQLite</span>
       <span class="chip">Pydantic v2</span><span class="chip">Jinja2</span><span class="chip">pytest</span><span class="chip">freezegun</span>
-      <span class="chip">Playwright</span><span class="chip">httpx</span><span class="chip">Allure Report 3</span><span class="chip">pytest-cov</span><span class="chip">ruff</span>
+      <span class="chip">Playwright</span><span class="chip">httpx</span><span class="chip">Allure Report 3</span><span class="chip">pytest-cov</span><span class="chip">ruff</span><span class="chip">GitHub Actions</span>
     </div>
-    <p class="section-lead" style="margin-top:22px"><b>Next (Phase 2):</b> JWT login, audit history,
-      Docker, GitHub Actions CI running all three test layers, and performance tests.</p>
+    <p class="section-lead" style="margin-top:22px"><b>Next (Phase 2):</b> JWT login, audit history and Docker.</p>
   </section>
 </main>
 

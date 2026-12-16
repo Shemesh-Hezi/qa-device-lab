@@ -36,12 +36,12 @@ QA Device Lab - how to run the automatic tests
    Reports\allure-runs\index.html              # list of ALL Allure runs, each with a link to its report
    (history and trends build up automatically from run to run)
 
-6) Refresh the reports on the GitHub Pages site (then commit + push docs/)
-   python -m pytest tests/api tests/rules --cov=app --cov-report=html:docs/coverage      # coverage report
-   del docs\coverage\.gitignore
-   python scripts/build_test_catalog.py        # "Every test, by suite" list on the site
-   python run_tests.py --unit --be --ui --allure --publish    # Allure history + BE/UI report on the site
-   python run_tests.py --publish                              # or: publish the runs you already have
+6) CI pipeline (GitHub Actions) - runs by itself on every push to main
+   - GitHub > repo > Actions tab: one run per push (green = all 256 tests passed)
+   - green run -> the site (reports, Allure history) is updated automatically, nothing to commit
+   - red run  -> open it, download "test-reports-run-<n>", open the Allure report inside
+   - run it by hand: Actions > CI > Run workflow
+   - the app on Render is NOT deployed by CI: Render > Manual Deploy when you want
 
 Troubleshooting
    "No module named ..."     -> the venv is not active (step 1)

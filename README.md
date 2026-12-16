@@ -1,5 +1,7 @@
 # QA Device Lab
 
+[![CI](https://github.com/Shemesh-Hezi/qa-device-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/Shemesh-Hezi/qa-device-lab/actions/workflows/ci.yml)
+
 **🌐 Project site:** https://shemesh-hezi.github.io/qa-device-lab/  
 **▶️ Live app:** https://qa-device-lab.onrender.com (demo logins: `admin / admin123` (admin), `hezi-qa / hezi123`, `dana-qa / dana123` (testers); first load can take ~1 minute)  
 **🧪 Reports:** [Allure run history (all 256 tests)](https://shemesh-hezi.github.io/qa-device-lab/allure/) · [live UI + API run](https://shemesh-hezi.github.io/qa-device-lab/report/live.html) · [coverage](https://shemesh-hezi.github.io/qa-device-lab/coverage/)
@@ -11,8 +13,8 @@ It's a portfolio project: the app gives a real domain with real rules, and the *
 ![Devices page](docs/img/devices.png)
 
 **Phase 1 (this version):** device catalog (FR-1), check-out and return (FR-3), bookings with a live "Booked" status (FR-4), web UI (FR-7), simple login.
-**Added since:** Admin / tester roles (BR-10), Download CSV scoped by role (FR-2, BR-11).
-**Phase 2:** JWT login, audit history, Docker, GitHub Actions CI, performance tests.
+**Added since:** Admin / tester roles (BR-10), Download CSV scoped by role (FR-2, BR-11), Allure reports, performance test, CI pipeline (GitHub Actions).
+**Phase 2:** JWT login, audit history, Docker.
 
 ## Run it (Windows, PowerShell)
 
@@ -124,7 +126,10 @@ app/
   services/          business rules live here, and only here
   routers/           HTTP endpoints (API) + ui.py (web pages)
   templates/, static/  web UI
-scripts/seed.py      demo data
+scripts/
+  seed.py            demo data
+  build_test_catalog.py   the "Every test, by suite" list on the site
+  ci_restore_allure.py    CI: brings back the Allure history from the site
 tests/
   conftest.py        fixtures: fresh DB per test, logged-in clients
   factories.py       make_device(), make_checkout(), make_booking() ...
@@ -133,8 +138,10 @@ tests/
   ui/                live Playwright UI tests + Page Objects
   be/                live REST API tests over HTTP
   reporting.py       HTML report for the live suites
-run_tests.py         manual test runner: --unit, --be, --ui (+ --allure)
+run_tests.py         test runner: --unit, --be, --ui (+ --allure, --publish)
 allurerc.mjs         Allure report settings
+PerformanceTest/     perf_test.py: backend performance test (CRUD load, PASS / FAIL / INVALID)
+.github/workflows/ci.yml   CI pipeline: lint + all tests + reports + publish the site
 docs/                project site (GitHub Pages): index.html, screenshots, test + coverage reports, traceability.md
 render.yaml          live demo on Render (auto-deploy off)
 ```
@@ -199,19 +206,28 @@ Every error has the same shape:
 
 Python 3.12 · FastAPI · SQLAlchemy 2 · SQLite · Pydantic v2 · Jinja2 · pytest · freezegun · ruff
 
-## Publishing (manual, nothing deploys on its own)
+## CI pipeline (GitHub Actions)
 
-- **Project site** (GitHub Pages, from the `docs/` folder on `main`): changes go live when you push changes to `docs/`.
-  To refresh the reports on the site:
+`.github/workflows/ci.yml` runs on every push to `main`, on pull requests, and by hand (Actions tab → CI → Run workflow):
+
+1. lint: `ruff check .`
+2. start the app on the runner with a fresh database and wait for `/health`
+3. `scripts/ci_restore_allure.py`: download the Allure history and recent runs from the site, so trends continue
+4. all tests: `python run_tests.py --unit --be --ui --allure --publish` (196 unit + 28 BE + 32 UI) with coverage
+5. reports into `docs/`: Allure run history, BE + UI report, coverage, test catalog
+6. reports and server log attached to the run (30 days), also when it fails
+7. **only if every test passed**: publish `docs/` to GitHub Pages
+
+It never deploys the app: Render stays a manual step. A red run means the site is not updated; open the run on the
+Actions tab, download `test-reports-run-<n>` and open the Allure report inside to see what failed.
+
+## Publishing
+
+- **Project site** (GitHub Pages, source: *GitHub Actions*): published by the CI pipeline after every green run of `main`.
+  Nothing to commit by hand. Locally you can still build the same reports:
   ```powershell
-  # API & rules report + coverage (no running app needed)
+  python run_tests.py --unit --be --ui --allure --publish     # Allure history + BE/UI report into docs/ (app running)
   python -m pytest tests/api tests/rules --cov=app --cov-report=html:docs/coverage
-  del docs\coverage\.gitignore        # coverage writes one that hides the report from git
-  # live UI + BE report and Allure run history (start the app first: uvicorn app.main:app --reload)
-  python run_tests.py --unit --be --ui --allure --publish
-  # the "Every test, by suite" list on the site (reads the tests, runs nothing)
-  python scripts/build_test_catalog.py
-  # or publish what you already ran (newest Allure runs + newest BE / UI report)
-  python run_tests.py --publish
+  python scripts/build_test_catalog.py                         # the "Every test, by suite" list
   ```
 - **Live app** (Render, `render.yaml`): auto-deploy is off. To update it, push, then press **Manual Deploy** in the Render dashboard.
