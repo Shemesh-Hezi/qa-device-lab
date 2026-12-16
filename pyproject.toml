@@ -27,4 +27,5 @@ ignore = ["B008"]   # FastAPI's Depends() in defaults is intended
 
 [tool.ruff.lint.per-file-ignores]
 "tests/reporting.py" = ["E501"]   # long lines inside the HTML template
+"tests/ui/report.py" = ["E501"]   # old UI-only report (replaced by tests/reporting.py), HTML template
 "PerformanceTest/perf_test.py" = ["E501", "E731", "B904", "UP017"]   # stand-alone script: long report lines, small lambdas
