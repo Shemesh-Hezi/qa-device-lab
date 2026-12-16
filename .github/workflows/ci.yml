@@ -29,6 +29,7 @@ env:
   SITE_URL: https://shemesh-hezi.github.io/qa-device-lab
   APP_URL: http://127.0.0.1:8000
   APP_ENV: ci
+  TZ: Asia/Jerusalem                          # report times in Israel time, not UTC
   DATABASE_URL: sqlite:///./data/ci.db       # a fresh database for every run
   PYTHONUNBUFFERED: "1"
 
@@ -83,6 +84,10 @@ jobs:
       - name: Update the test catalog on the site
         if: success()
         run: python scripts/build_test_catalog.py
+
+      - name: Results summary on the run page
+        if: always()
+        run: python scripts/ci_summary.py "$SITE_URL"
 
       - name: Keep the reports of this run (downloadable from the run page)
         if: always()
