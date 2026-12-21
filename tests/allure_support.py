@@ -33,9 +33,12 @@ FEATURES = {   # test file -> product feature
     "test_04_admin_features": "Roles & permissions",
     "test_br11_csv_export": "Download CSV", "test_03_csv_export_api": "Download CSV",
     "test_05_csv_download": "Download CSV",
+    "test_br12_audit": "Audit trail & report", "test_04_audit_api": "Audit trail & report",
+    "test_06_audit_report": "Audit trail & report",
 }
 FILE_RULE = {"test_br10_admin_only": "BR-10", "test_02_permissions_api": "BR-10", "test_04_admin_features": "BR-10",
-             "test_br11_csv_export": "BR-11", "test_03_csv_export_api": "BR-11", "test_05_csv_download": "BR-11"}
+             "test_br11_csv_export": "BR-11", "test_03_csv_export_api": "BR-11", "test_05_csv_download": "BR-11",
+             "test_br12_audit": "BR-12", "test_04_audit_api": "BR-12", "test_06_audit_report": "BR-12"}
 
 
 def title_of(name: str, doc: str | None) -> str:

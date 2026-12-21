@@ -253,3 +253,8 @@ th.sortable a:hover .sort-arrows svg:not(.on) { fill: #9a9eab; }
 /* Download CSV (FR-2) */
 .btn-green { background: var(--ok); color: #fff; border-color: var(--ok); text-decoration: none; }
 .btn-green:hover { background: #18734b; border-color: #18734b; }
+
+/* FR-5 Audit Report button + dialog */
+.btn-audit { margin-right: 12px; background: #fff; border-color: var(--line); color: var(--ink); font-weight: 600; }
+.btn-audit:hover { border-color: var(--accent); color: var(--accent); }
+.audit-dialog { width: 460px; }

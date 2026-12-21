@@ -83,3 +83,38 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!i.value) i.value = isoToLocalInput(d);
   });
 });
+
+// ---------- FR-5: Audit Report dialog ----------
+function localDate(d) {            // YYYY-MM-DD in the browser's time zone
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function openAudit() {
+  const today = new Date(), yesterday = new Date(today.getTime() - 86400000);
+  const from = document.getElementById("audit-from"), to = document.getElementById("audit-to");
+  from.value = localDate(yesterday);      // default: yesterday -> today
+  to.value = localDate(today);
+  from.max = to.max = localDate(today);   // no future dates
+  document.getElementById("audit-error").textContent = "";
+  openModal("audit-modal");
+}
+function auditRangeError(from, to) {
+  if (!from || !to) return "Choose both dates";
+  if (to < from) return "'To' can't be earlier than 'From'";
+  const today = localDate(new Date());
+  if (from > today || to > today) return "Dates can't be in the future";
+  if ((new Date(to) - new Date(from)) / 86400000 + 1 > 366) return "The range can be at most 366 days";
+  return "";
+}
+function generateAudit(event) {
+  event.preventDefault();
+  const from = document.getElementById("audit-from").value, to = document.getElementById("audit-to").value;
+  const error = auditRangeError(from, to);
+  document.getElementById("audit-error").textContent = error;
+  if (error) return false;
+  let tz = "";
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { tz = ""; }
+  const query = new URLSearchParams({ date_from: from, date_to: to, tz });
+  window.open(`/audit/report?${query}`, "_blank");
+  closeModal("audit-modal");
+  return false;
+}

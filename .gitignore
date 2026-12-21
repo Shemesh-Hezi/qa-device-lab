@@ -14,3 +14,6 @@ htmlcov/
 .idea/
 allure-results/
 allure-report/
+
+# local virtual environments made inside the project
+hezis-qa/

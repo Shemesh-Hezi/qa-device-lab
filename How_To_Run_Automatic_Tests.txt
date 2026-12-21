@@ -13,7 +13,7 @@ QA Device Lab - how to run the automatic tests
    allure --version                             # should print 3.x
 
 3) Unit tests (API + business rules) - no server needed
-   python -m pytest tests/api tests/rules -q    # 196 tests, about 15 seconds
+   python -m pytest tests/api tests/rules -q    # 221 tests, about 15 seconds
 
 4) Live tests (BE + UI) - start the app first, in a second terminal:
    uvicorn app.main:app --reload
@@ -22,7 +22,7 @@ QA Device Lab - how to run the automatic tests
    python run_tests.py --ui                     # UI tests only (Playwright)
    python run_tests.py --be --ui                # both, one after the other: BE first, then UI, one report
    python run_tests.py --be --ui --allure       # same + Allure report
-   python run_tests.py --unit --be --ui --allure   # ALL 256 tests (unit too) in one Allure report
+   python run_tests.py --unit --be --ui --allure   # ALL 294 tests (unit too) in one Allure report
 
    Useful extras:
    python run_tests.py --ui --headed --slowmo 400        # watch the browser
@@ -37,7 +37,7 @@ QA Device Lab - how to run the automatic tests
    (history and trends build up automatically from run to run)
 
 6) CI pipeline (GitHub Actions) - runs by itself on every push to main
-   - GitHub > repo > Actions tab: one run per push (green = all 256 tests passed)
+   - GitHub > repo > Actions tab: one run per push (green = all 294 tests passed)
    - green run -> the site (reports, Allure history) is updated automatically, nothing to commit
    - red run  -> open it, download "test-reports-run-<n>", open the Allure report inside
    - run it by hand: Actions > CI > Run workflow

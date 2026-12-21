@@ -8,6 +8,7 @@ from app.errors import Conflict, NotFound
 from app.models import Booking, Checkout, Device, DeviceStatus, User
 from app.schemas.devices import DeviceCreate, DeviceOut, DeviceUpdate, StatusChange
 from app.security import ensure_admin
+from app.services import audit_report as audit
 
 # Allowed manual status changes (check-out / return are separate flows)
 _TRANSITIONS = {
@@ -113,28 +114,32 @@ def _check_serial_free(db: Session, serial: str, exclude_id: int | None = None) 
         raise Conflict(f"Serial number {serial} already exists", code="DUPLICATE_SERIAL", rule="BR-8")
 
 
-def create(db: Session, data: DeviceCreate) -> Device:
+def create(db: Session, data: DeviceCreate, actor: User) -> Device:
     _check_serial_free(db, data.serial_number)
     device = Device(**data.model_dump())
     db.add(device)
+    db.flush()                                                     # gives the device its id
+    audit.record(db, actor, "device.created", device, audit.diff({}, audit.snapshot(device)))
     db.commit()
     return device
 
 
-def update(db: Session, device_id: int, data: DeviceUpdate) -> Device:
+def update(db: Session, device_id: int, data: DeviceUpdate, actor: User) -> Device:
     device = get(db, device_id)
     if device.status == DeviceStatus.RETIRED:
         raise Conflict("Retired devices can't be edited", code="DEVICE_RETIRED")
     changes = data.model_dump(exclude_unset=True)
     if "serial_number" in changes:
         _check_serial_free(db, changes["serial_number"], exclude_id=device.id)
+    before = audit.snapshot(device)
     for field, value in changes.items():
         setattr(device, field, value)
+    audit.record(db, actor, "device.updated", device, audit.diff(before, audit.snapshot(device)))
     db.commit()
     return device
 
 
-def delete(db: Session, device_id: int) -> int:
+def delete(db: Session, device_id: int, actor: User) -> int:
     """BR-9: only a device that was never checked out or booked can be deleted.
     A device with history must be retired instead, so the history is kept."""
     device = get(db, device_id)
@@ -144,6 +149,8 @@ def delete(db: Session, device_id: int) -> int:
         raise Conflict(f"Device {device.id} has history ({loans} check-outs, {bookings} bookings); "
                        f"retire it instead of deleting", code="DEVICE_HAS_HISTORY", rule="BR-9",
                        details={"checkouts": loans, "bookings": bookings})
+    audit.record(db, actor, "device.deleted", device,
+                 [audit.change(audit.FIELDS[f], v, None) for f, v in audit.snapshot(device).items() if v])
     db.delete(device)
     db.commit()
     return device_id
@@ -160,14 +167,21 @@ def change_status(db: Session, device_id: int, data: StatusChange, actor: User) 
         raise Conflict(f"Can't change status from {current} to {target}.{hint}",
                        code="INVALID_STATUS_TRANSITION",
                        details={"from": current, "to": target})
+    before = audit.snapshot(device)
     device.status = target
+    cancelled = 0
     if target in (DeviceStatus.BROKEN, DeviceStatus.RETIRED):
         # BR-4: an unusable device can't keep bookings; free the running and future slots
-        db.execute(sql_update(Booking)
-                   .where(Booking.device_id == device.id, Booking.status == "active", Booking.end_at > utcnow())
-                   .values(status="cancelled"))
+        cancelled = db.execute(sql_update(Booking)
+                               .where(Booking.device_id == device.id, Booking.status == "active",
+                                      Booking.end_at > utcnow())
+                               .values(status="cancelled")).rowcount
     if data.note:
         device.notes = data.note
+    changes = audit.diff(before, audit.snapshot(device))
+    if cancelled:
+        changes.append(audit.change("Bookings cancelled (BR-4)", None, cancelled))
+    audit.record(db, actor, "device.status_changed", device, changes)
     db.commit()
     return device
 

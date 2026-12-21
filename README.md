@@ -4,17 +4,17 @@
 
 **🌐 Project site:** https://shemesh-hezi.github.io/qa-device-lab/  
 **▶️ Live app:** https://qa-device-lab.onrender.com (demo logins: `admin / admin123` (admin), `hezi-qa / hezi123`, `dana-qa / dana123` (testers); first load can take ~1 minute)  
-**🧪 Reports:** [Allure run history (all 256 tests)](https://shemesh-hezi.github.io/qa-device-lab/allure/) · [live UI + API run](https://shemesh-hezi.github.io/qa-device-lab/report/live.html) · [coverage](https://shemesh-hezi.github.io/qa-device-lab/coverage/)
+**🧪 Reports:** [Allure run history (all 294 tests)](https://shemesh-hezi.github.io/qa-device-lab/allure/) · [live UI + API run](https://shemesh-hezi.github.io/qa-device-lab/report/live.html) · [coverage](https://shemesh-hezi.github.io/qa-device-lab/coverage/)
 
 A web app and REST API for checking out, booking and tracking a QA team's shared test devices.
 It's a portfolio project: the app gives a real domain with real rules, and the **test suite** is the main thing being shown:
-**256 automated tests in three layers** (196 API & business-rule tests, 28 live REST API tests, 32 Playwright UI tests), **92% coverage**, every business rule tested by ID ([traceability matrix](docs/traceability.md)).
+**294 automated tests in three layers** (221 API & business-rule tests, 34 live REST API tests, 39 Playwright UI tests), **92% coverage**, every business rule tested by ID ([traceability matrix](docs/traceability.md)).
 
 ![Devices page](docs/img/devices.png)
 
 **Phase 1 (this version):** device catalog (FR-1), check-out and return (FR-3), bookings with a live "Booked" status (FR-4), web UI (FR-7), simple login.
-**Added since:** Admin / tester roles (BR-10), Download CSV scoped by role (FR-2, BR-11), Allure reports, performance test, CI pipeline (GitHub Actions).
-**Phase 2:** JWT login, audit history, Docker.
+**Added since:** Admin / tester roles (BR-10), Download CSV scoped by role (FR-2, BR-11), Allure reports, performance test, CI pipeline (GitHub Actions), Audit Report scoped by role (FR-5, BR-12).
+**Phase 2:** JWT login, Docker.
 
 ## Run it (Windows, PowerShell)
 
@@ -67,7 +67,7 @@ python run_tests.py --ui --headed --slowmo 400   # watch the browser
 python run_tests.py --ui -k login                # only the login tests
 python run_tests.py --be --base-url https://qa-device-lab.onrender.com   # against the live demo
 python run_tests.py --be --ui --allure           # also build an Allure report
-python run_tests.py --unit --be --ui --allure    # all 256 tests in one Allure report
+python run_tests.py --unit --be --ui --allure    # all 294 tests in one Allure report
 python run_tests.py --be --ui -k csv             # only the CSV tests
 python run_tests.py --help                       # all options
 ```
@@ -79,7 +79,7 @@ Note: the UI "add device + Save" test adds a real device named `UI Test …`.
 
 **Allure report (optional, `--allure`).** Builds `Reports/allure-report/index.html` next to the usual report and opens it:
 tests grouped Unit / BE / UI → feature (Login, Device catalog, Roles & permissions, Download CSV …), readable titles,
-business-rule tags (BR-1 … BR-11), and on every test page the same Expected / Actual / Comment as the custom report.
+business-rule tags (BR-1 … BR-12), and on every test page the same Expected / Actual / Comment as the custom report.
 Labels and steps come from `tests/allure_support.py`. One-time setup (Allure 3, needs Node.js, not Java):
 
 ```powershell
@@ -121,9 +121,10 @@ app/
   clock.py           "now" in UTC (tests can freeze time)
   errors.py          domain errors -> one JSON error format
   security.py        password hashing, session tokens, get_current_user
-  models/            SQLAlchemy tables: users, sessions, devices, checkouts, bookings
+  models/            SQLAlchemy tables: users, sessions, devices, checkouts, bookings, audit_events
   schemas/           Pydantic request/response models (the API contract)
   services/          business rules live here, and only here
+    audit_report.py  audit trail: records every change, filters by role and dates, builds the HTML Audit Report
   routers/           HTTP endpoints (API) + ui.py (web pages)
   templates/, static/  web UI
 scripts/
@@ -134,7 +135,7 @@ tests/
   conftest.py        fixtures: fresh DB per test, logged-in clients
   factories.py       make_device(), make_checkout(), make_booking() ...
   api/               endpoint tests
-  rules/             one section per business rule (BR-1 .. BR-8)
+  rules/             one section per business rule (BR-1 .. BR-12)
   ui/                live Playwright UI tests + Page Objects
   be/                live REST API tests over HTTP
   reporting.py       HTML report for the live suites
@@ -165,6 +166,8 @@ render.yaml          live demo on Render (auto-deploy off)
 | DELETE | /bookings/{id} | Cancel a booking |
 | GET | /bookings/me | My upcoming bookings |
 | GET | /me/devices | Devices checked out to me |
+| GET | /audit/events | Audit events as JSON: `date_from`, `date_to` (YYYY-MM-DD, default yesterday → today), `tz`. Admin: all users; tester: only his own (BR-12) |
+| GET | /audit/report | The same as an HTML Audit Report, newest first (opened by the **Audit Report** button) |
 | GET | /health | Health check (no login) |
 
 Send the token as `Authorization: Bearer <token>` (Postman, tests) or rely on the cookie (browser).
@@ -191,6 +194,9 @@ Every error has the same shape:
 | FR-4 | During someone else's booked slot, only they can check the device out | 409 DEVICE_BOOKED |
 | BR-9 | Only a device with no check-outs or bookings can be deleted | 409 DEVICE_HAS_HISTORY |
 | BR-4 | Marking a device broken or retired cancels its running and future bookings | – |
+| BR-10 | Only an admin can add, delete or retire a device | 403 ADMIN_ONLY |
+| BR-11 | Download CSV: admin gets every device, a tester only those he holds or has booked | rows filtered |
+| BR-12 | Audit Report: admin sees every user's events, a tester only his own; valid dates, To not before From, no future dates, at most 366 days | 422 INVALID_DATE_RANGE |
 
 ## Device statuses
 
@@ -213,7 +219,7 @@ Python 3.12 · FastAPI · SQLAlchemy 2 · SQLite · Pydantic v2 · Jinja2 · pyt
 1. lint: `ruff check .`
 2. start the app on the runner with a fresh database and wait for `/health`
 3. `scripts/ci_restore_allure.py`: download the Allure history and recent runs from the site, so trends continue
-4. all tests: `python run_tests.py --unit --be --ui --allure --publish` (196 unit + 28 BE + 32 UI) with coverage
+4. all tests: `python run_tests.py --unit --be --ui --allure --publish` (221 unit + 34 BE + 39 UI) with coverage
 5. reports into `docs/`: Allure run history, BE + UI report, coverage, test catalog
 6. reports and server log attached to the run (30 days), also when it fails
 7. **only if every test passed**: publish `docs/` to GitHub Pages

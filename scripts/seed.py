@@ -9,8 +9,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.clock import utcnow
-from app.models import Booking, Checkout, Device, User
+from app.models import AuditEvent, Booking, Checkout, Device, User
 from app.security import hash_password
+from app.services import audit_report as audit
 
 USERS = [("admin", "admin123", "admin"), ("hezi-qa", "hezi123", "tester"), ("dana-qa", "dana123", "tester")]
 RENAMED_USERS = {"hezi": "hezi-qa", "dana": "dana-qa"}       # first version's names -> current names
@@ -52,10 +53,38 @@ def seed(db: Session) -> None:
     devices[6].status = "checked_out"
     devices[8].status, devices[8].notes = "broken", "Battery swells, don't charge"
     devices[11].status = "retired"
-    db.add(Booking(device_id=devices[1].id, user_id=users["dana-qa"].id,
-                   start_at=(now + timedelta(days=1)).replace(hour=9, minute=0, second=0),
-                   end_at=(now + timedelta(days=1)).replace(hour=13, minute=0, second=0)))
+    booking = Booking(device_id=devices[1].id, user_id=users["dana-qa"].id,
+                      start_at=(now + timedelta(days=1)).replace(hour=9, minute=0, second=0),
+                      end_at=(now + timedelta(days=1)).replace(hour=13, minute=0, second=0))
+    db.add(booking)
+    _seed_audit(db, users, devices, booking, now)
     db.commit()
+
+
+def _seed_audit(db: Session, users: dict, devices: list[Device], booking: Booking, now) -> None:
+    """FR-5: audit events for the demo history, so the Audit Report has content on a fresh start."""
+    admin, dana = users["admin"], users["dana-qa"]
+
+    def event(at, user, action, device, changes):
+        db.add(AuditEvent(created_at=at, user_id=user.id, username=user.username, action=action,
+                          device_id=device.id, item=audit.item_of(device), changes=changes))
+
+    for i, device in enumerate(devices):                                   # the admin added the devices
+        values = audit.snapshot(device) | {"status": "available", "notes": None}
+        event(now - timedelta(days=6, minutes=30 - i), admin, "device.created", device, audit.diff({}, values))
+    event(now - timedelta(days=5), dana, "device.checked_out", devices[6], [
+        audit.change("Status", "available", "checked_out"), audit.change("Holder", None, dana.username),
+        audit.change("Due back", None, now - timedelta(days=1))])
+    event(now - timedelta(days=1), dana, "device.checked_out", devices[0], [
+        audit.change("Status", "available", "checked_out"), audit.change("Holder", None, dana.username),
+        audit.change("Due back", None, now + timedelta(days=2))])
+    event(now - timedelta(hours=20), admin, "device.status_changed", devices[8], [
+        audit.change("Status", "available", "broken"), audit.change("Notes", None, devices[8].notes)])
+    event(now - timedelta(hours=19), admin, "device.status_changed", devices[11], [
+        audit.change("Status", "available", "retired")])
+    event(now - timedelta(hours=2), dana, "booking.created", devices[1], [
+        audit.change("Booked by", None, dana.username), audit.change("Booked from", None, booking.start_at),
+        audit.change("Booked until", None, booking.end_at)])
 
 
 def rename_legacy_users(db: Session) -> list[str]:

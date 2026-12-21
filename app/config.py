@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     session_hours: int = 12                   # how long a login session lasts
     max_devices_per_user: int = 3             # BR-2
     seed_demo_data: bool = True               # load demo users/devices into an empty DB
+    display_timezone: str = "Asia/Jerusalem"  # Audit Report dates and times, when the browser sends none
 
 
 @lru_cache

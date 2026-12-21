@@ -10,6 +10,7 @@ from app.config import get_settings
 from app.errors import Conflict, Forbidden, InvalidInput, NotFound
 from app.models import Booking, Checkout, Device, DeviceStatus, User
 from app.schemas.loans import BookingCreate, BookingOut, CheckoutOut, ReturnRequest
+from app.services import audit_report as audit
 from app.services import devices as device_service
 
 # ---------- helpers ----------
@@ -72,6 +73,11 @@ def checkout(db: Session, device_id: int, user: User, due_at) -> Checkout:
     loan = Checkout(device_id=device.id, user_id=user.id, checked_out_at=now, due_at=due_at)
     device.status = DeviceStatus.CHECKED_OUT
     db.add(loan)
+    audit.record(db, user, "device.checked_out", device, [
+        audit.change("Status", DeviceStatus.AVAILABLE, DeviceStatus.CHECKED_OUT),
+        audit.change("Holder", None, user.username),
+        audit.change("Due back", None, due_at),
+    ])
     try:
         db.commit()
     except IntegrityError as exc:     # someone checked it out a moment ago (DB unique index)
@@ -89,12 +95,17 @@ def return_device(db: Session, device_id: int, user: User, data: ReturnRequest) 
     if loan.user_id != user.id and user.role != "admin":                               # BR-3
         raise Forbidden(f"Only {loan.user.username} (the holder) can return this device",
                         code="NOT_HOLDER", rule="BR-3")
+    before = audit.snapshot(device)
     loan.returned_at = utcnow()
     loan.return_condition = data.condition
     loan.return_note = data.note
     device.status = DeviceStatus.BROKEN if data.condition == "broken" else DeviceStatus.AVAILABLE
     if data.condition == "broken":
         device.notes = data.note
+    changes = [audit.change("Holder", loan.user.username, None), audit.change("Condition", None, data.condition)]
+    if data.note:
+        changes.append(audit.change("Return note", None, data.note))
+    audit.record(db, user, "device.returned", device, audit.diff(before, audit.snapshot(device)) + changes)
     db.commit()
     return loan
 
@@ -133,6 +144,11 @@ def create_booking(db: Session, user: User, data: BookingCreate) -> Booking:
 
     booking = Booking(device_id=device.id, user_id=user.id, start_at=start_at, end_at=data.end_at)
     db.add(booking)
+    audit.record(db, user, "booking.created", device, [
+        audit.change("Booked by", None, user.username),
+        audit.change("Booked from", None, start_at),
+        audit.change("Booked until", None, data.end_at),
+    ])
     db.commit()
     return booking
 
@@ -146,6 +162,12 @@ def cancel_booking(db: Session, booking_id: int, user: User) -> Booking:
     if booking.status == "cancelled":
         raise Conflict(f"Booking {booking_id} is already cancelled", code="ALREADY_CANCELLED")
     booking.status = "cancelled"
+    audit.record(db, user, "booking.cancelled", booking.device, [
+        audit.change("Booking", "active", "cancelled"),
+        audit.change("Booked by", booking.user.username, None),
+        audit.change("Booked from", booking.start_at, None),
+        audit.change("Booked until", booking.end_at, None),
+    ])
     db.commit()
     return booking
 

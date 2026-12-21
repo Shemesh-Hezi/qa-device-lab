@@ -18,6 +18,9 @@
     <a href="/docs" target="_blank" data-testid="nav-api">API Docs</a>
   </nav>
   <div class="spacer"></div>
+  <button class="btn btn-audit" onclick="openAudit()" data-testid="audit-report-button" title="Audit Report: every change, for a date range">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l1 2h3v16H5V5h3z"/><path d="M9 12h6M9 16h4"/></svg>Audit Report
+  </button>
   <div class="user-chip" data-testid="user-chip">
     <span data-testid="current-user">{{ user.username }}</span>
     <button class="link-btn" onclick="logout()" data-testid="logout">Log out</button>
@@ -27,6 +30,27 @@
 {% endif %}
 
 {% block body %}{% endblock %}
+
+{% if user %}
+{# FR-5: Audit Report - choose the date range, then the report opens in a new tab #}
+<div class="modal-back" id="audit-modal" data-testid="audit-modal">
+  <form class="card modal audit-dialog" id="audit-form" novalidate onsubmit="return generateAudit(event)">
+    <h2>Audit Report</h2>
+    <p class="sub">{{ 'Every change made by every user' if user.role == 'admin' else 'Every change you made' }}, newest first.</p>
+    <div class="two">
+      <div class="form-row"><label for="audit-from">From</label>
+        <input class="input" type="date" id="audit-from" name="date_from" required data-testid="audit-dialog-from"></div>
+      <div class="form-row"><label for="audit-to">To</label>
+        <input class="input" type="date" id="audit-to" name="date_to" required data-testid="audit-dialog-to"></div>
+    </div>
+    <div class="field-error" id="audit-error" data-testid="audit-dialog-error"></div>
+    <div class="form-actions">
+      <button class="btn btn-accent" type="submit" data-testid="audit-generate">Generate report</button>
+      <button class="btn" type="button" onclick="closeModal('audit-modal')" data-testid="audit-cancel">Cancel</button>
+    </div>
+  </form>
+</div>
+{% endif %}
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>

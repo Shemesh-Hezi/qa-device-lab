@@ -13,7 +13,7 @@ from app import models  # noqa: F401  (registers tables)
 from app.config import get_settings
 from app.database import Base, SessionLocal, engine
 from app.errors import register_error_handlers
-from app.routers import auth, bookings, devices, ui
+from app.routers import audit, auth, bookings, devices, ui
 
 
 @asynccontextmanager
@@ -38,6 +38,7 @@ app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), na
 
 app.include_router(auth.router)
 app.include_router(devices.router)
+app.include_router(audit.router)
 app.include_router(bookings.router)
 app.include_router(ui.router)
 

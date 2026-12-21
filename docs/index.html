@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QA Device Lab · Hezi Shemesh</title>
-  <meta name="description" content="QA Device Lab: a FastAPI app for checking out and booking shared test devices, with 256 automated tests across three layers: API and rules, live REST API, and Playwright UI. A QA portfolio project by Hezi Shemesh.">
+  <meta name="description" content="QA Device Lab: a FastAPI app for checking out and booking shared test devices, with 294 automated tests across three layers: API and rules, live REST API, and Playwright UI. A QA portfolio project by Hezi Shemesh.">
   <meta property="og:title" content="QA Device Lab · Hezi Shemesh">
-  <meta property="og:description" content="A real app built to show how I test: 256 automated tests (API, live REST, Playwright UI), 92% coverage.">
+  <meta property="og:description" content="A real app built to show how I test: 294 automated tests (API, live REST, Playwright UI), 92% coverage.">
   <meta property="og:image" content="img/devices.png">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%23d6246e'/><rect x='8' y='4' width='8' height='16' rx='2' fill='none' stroke='white' stroke-width='2'/></svg>">
   <style>
@@ -183,10 +183,10 @@
       The live app runs on a free server: the first load can take about a minute, and the demo data resets on its own.</p>
 
     <div class="stats">
-      <div class="stat"><b>256</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>294</b><span>automated tests, all passing</span></div>
       <div class="stat"><b>3</b><span>test layers: API &amp; rules · live REST API · Playwright UI</span></div>
       <div class="stat"><b>92%</b><span>code coverage</span></div>
-      <div class="stat"><b>10</b><span>business rules, each with its own tests</span></div>
+      <div class="stat"><b>12</b><span>business rules, each with its own tests</span></div>
     </div>
 
     <div class="frame">
@@ -224,6 +224,11 @@
         <div class="txt"><h3>Download CSV, scoped by role</h3>
           <p>The admin downloads every device; a tester gets only the devices he holds or has booked. Cells that could run as Excel formulas are escaped.</p></div>
       </div>
+      <div class="feature">
+        <a href="img/audit-report.png"><img src="img/audit-report.png" alt="Audit Report: every change with user, event, before and after values"></a>
+        <div class="txt"><h3>Audit Report, scoped by role</h3>
+          <p>Every change is recorded: who, when, which device, and each field's before and after value. Pick a date range (default yesterday to today; To can't be before From) and get an HTML report, newest first. The admin sees everyone's events; a tester only his own.</p></div>
+      </div>
     </div>
   </section>
 
@@ -234,14 +239,14 @@
     <table>
       <thead><tr><th>Layer</th><th>Tests</th><th>Tool</th><th>What it covers</th><th>How it runs</th></tr></thead>
       <tbody>
-        <tr><td class="id">API &amp; business rules</td><td><b>196</b></td><td>pytest + FastAPI TestClient</td>
+        <tr><td class="id">API &amp; business rules</td><td><b>221</b></td><td>pytest + FastAPI TestClient</td>
           <td>Every endpoint (positive, negative, boundary, validation, auth) and one section per rule, named by rule ID
             (<code>test_br02_fourth_checkout_is_rejected</code>)</td><td>In-process, fresh in-memory DB per test, ~15 s</td></tr>
-        <tr><td class="id">Live REST API</td><td><b>28</b></td><td>pytest + httpx</td>
+        <tr><td class="id">Live REST API</td><td><b>34</b></td><td>pytest + httpx</td>
           <td>Like a Postman collection over real HTTP: get all / one, add (201), missing fields (422), filter by status and platform,
-            delete (200), duplicate (409). Roles: a tester gets 403 on add / delete / retire but can edit and mark broken; the admin can do all three. CSV download: the admin gets every device, a tester exactly his own, 401 without login. Cleans up every device it adds</td><td>Against a running app: <code>run_tests.py --be</code></td></tr>
-        <tr><td class="id">UI end-to-end</td><td><b>32</b></td><td>Playwright + Page Objects</td>
-          <td>Login (wrong user, wrong password, success), search, status tabs, summary cards, platform filter, Clear, add device (Cancel / Save). Roles: a tester sees New device, delete and Retire greyed out with an "Admin feature" tooltip and can edit a device; the admin deletes (Are you sure? Yes / No) and retires. Download CSV: green button, real file download, rows checked against the API for admin and tester</td>
+            delete (200), duplicate (409). Roles: a tester gets 403 on add / delete / retire but can edit and mark broken; the admin can do all three. CSV download: the admin gets every device, a tester exactly his own, 401 without login. Audit: a tester's booking and edit show up as events with before / after; the admin sees everyone, a tester only himself; To before From is a 422. Cleans up every device it adds</td><td>Against a running app: <code>run_tests.py --be</code></td></tr>
+        <tr><td class="id">UI end-to-end</td><td><b>39</b></td><td>Playwright + Page Objects</td>
+          <td>Login (wrong user, wrong password, success), search, status tabs, summary cards, platform filter, Clear, add device (Cancel / Save). Roles: a tester sees New device, delete and Retire greyed out with an "Admin feature" tooltip and can edit a device; the admin deletes (Are you sure? Yes / No) and retires. Download CSV: green button, real file download, rows checked against the API for admin and tester. Audit Report: button for both roles, dialog defaults to yesterday &rarr; today, To before From is blocked, a tester's booking and edit appear in his report, admin sees all users, newest first</td>
           <td>In a real browser: <code>run_tests.py --ui</code>, headless or <code>--headed</code></td></tr>
       </tbody>
     </table>
@@ -336,8 +341,8 @@ Report with the Restore button: http://127.0.0.1:8765/</pre>
     </div>
     <!-- test-catalog:start -->
 <h3 id="catalog" style="margin-top:34px">Every test, by suite</h3>
-<p class="section-lead">All 256 tests, listed from the code by <code>scripts/build_test_catalog.py</code>. Open a suite to see each test and what it checks.</p>
-<details class="catalog"><summary><b>API &amp; business rules</b> · 196 tests<span class="muted"> · pytest + FastAPI TestClient, in-process</span></summary>
+<p class="section-lead">All 294 tests, listed from the code by <code>scripts/build_test_catalog.py</code>. Open a suite to see each test and what it checks.</p>
+<details class="catalog"><summary><b>API &amp; business rules</b> · 221 tests<span class="muted"> · pytest + FastAPI TestClient, in-process</span></summary>
 <h4><code>tests/api/test_auth.py</code> <span class="muted">· 26</span></h4>
 <table class="cat"><tbody>
 <tr><td>Login returns token user and cookie</td><td><code>test_login_returns_token_user_and_cookie</code></td></tr>
@@ -465,6 +470,31 @@ Report with the Restore button: http://127.0.0.1:8765/</pre>
 <tr><td>Csv shows the computed booked status</td><td><code>test_csv_shows_the_computed_booked_status</code></td></tr>
 <tr><td>Csv cells cannot run as excel formulas <span class="runs" title="=HYPERLINK(&quot;http://x&quot;), +1+1, -2, @SUM(A1)">×4</span></td><td><code>test_csv_cells_cannot_run_as_excel_formulas</code></td></tr>
 </tbody></table>
+<h4><code>tests/rules/test_br12_audit.py</code> <span class="muted">· 25</span></h4>
+<table class="cat"><tbody>
+<tr><td>Adding a device is recorded</td><td><code>test_adding_a_device_is_recorded</code></td></tr>
+<tr><td>BR-12: editing records only the fields that changed</td><td><code>test_br12_editing_records_only_the_fields_that_changed</code></td></tr>
+<tr><td>An edit that changes nothing records no event</td><td><code>test_an_edit_that_changes_nothing_records_no_event</code></td></tr>
+<tr><td>Deleting a device is recorded with its last values</td><td><code>test_deleting_a_device_is_recorded_with_its_last_values</code></td></tr>
+<tr><td>Checkout and return are recorded</td><td><code>test_checkout_and_return_are_recorded</code></td></tr>
+<tr><td>Booking and cancelling are recorded</td><td><code>test_booking_and_cancelling_are_recorded</code></td></tr>
+<tr><td>Status change records bookings cancelled by br4</td><td><code>test_status_change_records_bookings_cancelled_by_br4</code></td></tr>
+<tr><td>A rejected change records nothing</td><td><code>test_a_rejected_change_records_nothing</code></td></tr>
+<tr><td>BR-12: admin sees every users events</td><td><code>test_br12_admin_sees_every_users_events</code></td></tr>
+<tr><td>BR-12: tester sees only his own events</td><td><code>test_br12_tester_sees_only_his_own_events</code></td></tr>
+<tr><td>BR-12: user a never sees user b events</td><td><code>test_br12_user_a_never_sees_user_b_events</code></td></tr>
+<tr><td>Report needs login</td><td><code>test_report_needs_login</code></td></tr>
+<tr><td>Events are sorted newest first</td><td><code>test_events_are_sorted_newest_first</code></td></tr>
+<tr><td>Default range is yesterday to today</td><td><code>test_default_range_is_yesterday_to_today</code></td></tr>
+<tr><td>An event at 23:30 UTC on day D is on day D+1 in Israel (UTC+2), and only there.</td><td><code>test_one_day_range_and_time_zone</code></td></tr>
+<tr><td>BR-12: wrong dates are rejected <span class="runs" title="params0-INVALID_DATE_RANGE-date_to, params1-VALIDATION_ERROR-date_from, params2-VALIDATION_ERROR-date_to, params3-VALIDATION_ERROR-tz">×4</span></td><td><code>test_br12_wrong_dates_are_rejected</code></td></tr>
+<tr><td>BR-12: future dates and too long ranges are rejected</td><td><code>test_br12_future_dates_and_too_long_ranges_are_rejected</code></td></tr>
+<tr><td>Html report shows the change and the scope</td><td><code>test_html_report_shows_the_change_and_the_scope</code></td></tr>
+<tr><td>Html report for admin says all users</td><td><code>test_html_report_for_admin_says_all_users</code></td></tr>
+<tr><td>Html report with wrong range shows the message</td><td><code>test_html_report_with_wrong_range_shows_the_message</code></td></tr>
+<tr><td>Html report escapes what users typed</td><td><code>test_html_report_escapes_what_users_typed</code></td></tr>
+<tr><td>Utc timestamps are shown in the chosen time zone</td><td><code>test_utc_timestamps_are_shown_in_the_chosen_time_zone</code></td></tr>
+</tbody></table>
 <h4><code>tests/rules/test_business_rules.py</code> <span class="muted">· 33</span></h4>
 <table class="cat"><tbody>
 <tr><td>BR-1: checked out device cannot be checked out again</td><td><code>test_br01_checked_out_device_cannot_be_checked_out_again</code></td></tr>
@@ -492,7 +522,7 @@ Report with the Restore button: http://127.0.0.1:8765/</pre>
 <tr><td>Fr04 booking owner can check out during own slot</td><td><code>test_fr04_booking_owner_can_check_out_during_own_slot</code></td></tr>
 </tbody></table>
 </details>
-<details class="catalog"><summary><b>Live REST API (BE)</b> · 28 tests<span class="muted"> · pytest + httpx over real HTTP: run_tests.py --be</span></summary>
+<details class="catalog"><summary><b>Live REST API (BE)</b> · 34 tests<span class="muted"> · pytest + httpx over real HTTP: run_tests.py --be</span></summary>
 <h4><code>tests/be/test_01_devices_api.py</code> <span class="muted">· 16</span></h4>
 <table class="cat"><tbody>
 <tr><td>GET all devices returns 200 and a list of complete device records</td><td><code>test_get_all_devices</code></td></tr>
@@ -522,8 +552,17 @@ Report with the Restore button: http://127.0.0.1:8765/</pre>
 <tr><td>Tester&#x27;s CSV holds only the devices he holds or has booked</td><td><code>test_tester_csv_has_only_his_devices</code></td></tr>
 <tr><td>Downloading the CSV without logging in gets 401</td><td><code>test_csv_needs_login</code></td></tr>
 </tbody></table>
+<h4><code>tests/be/test_04_audit_api.py</code> <span class="muted">· 6</span></h4>
+<table class="cat"><tbody>
+<tr><td>Tester books a device: the booking appears as an audit event</td><td><code>test_tester_booking_is_written_to_the_audit</code></td></tr>
+<tr><td>Tester edits a device: the audit shows the field with its before and after values</td><td><code>test_tester_edit_is_written_to_the_audit</code></td></tr>
+<tr><td>Admin&#x27;s audit holds every user&#x27;s events, the tester&#x27;s included</td><td><code>test_admin_sees_all_users_events</code></td></tr>
+<tr><td>Tester&#x27;s audit holds only his own events, never another user&#x27;s</td><td><code>test_tester_sees_only_his_own_events</code></td></tr>
+<tr><td>&#x27;To&#x27; earlier than &#x27;From&#x27; is rejected with 422</td><td><code>test_to_earlier_than_from_is_rejected</code></td></tr>
+<tr><td>The HTML report says &#x27;Only your own events&#x27; to a tester and &#x27;All users&#x27; to the admin</td><td><code>test_html_report_scope_per_role</code></td></tr>
+</tbody></table>
 </details>
-<details class="catalog"><summary><b>UI end-to-end</b> · 32 tests<span class="muted"> · Playwright + Page Objects: run_tests.py --ui</span></summary>
+<details class="catalog"><summary><b>UI end-to-end</b> · 39 tests<span class="muted"> · Playwright + Page Objects: run_tests.py --ui</span></summary>
 <h4><code>tests/ui/test_01_login.py</code> <span class="muted">· 3</span></h4>
 <table class="cat"><tbody>
 <tr><td>Login with a wrong username shows an error and does not log the user in</td><td><code>test_login_with_wrong_username_shows_error_and_stays_logged_out</code></td></tr>
@@ -562,6 +601,16 @@ Report with the Restore button: http://127.0.0.1:8765/</pre>
 <tr><td>Admin: the downloaded CSV has every device</td><td><code>test_admin_downloads_every_device</code></td></tr>
 <tr><td>Tester: the downloaded CSV has only the devices he holds or has booked</td><td><code>test_tester_downloads_only_his_devices</code></td></tr>
 </tbody></table>
+<h4><code>tests/ui/test_06_audit_report.py</code> <span class="muted">· 7</span></h4>
+<table class="cat"><tbody>
+<tr><td>&#x27;Audit Report&#x27; button is available to testers and to the admin</td><td><code>test_audit_button_for_tester_and_admin</code></td></tr>
+<tr><td>Clicking &#x27;Audit Report&#x27; opens the date range, From = yesterday, To = today</td><td><code>test_dialog_defaults_yesterday_to_today</code></td></tr>
+<tr><td>&#x27;To&#x27; earlier than &#x27;From&#x27; shows a message and does not open the report</td><td><code>test_to_earlier_than_from_shows_error</code></td></tr>
+<tr><td>Tester edits a device in the UI: the Audit Report shows it with before and after</td><td><code>test_tester_edit_appears_in_audit_report</code></td></tr>
+<tr><td>Tester books a device in the UI: the Audit Report shows the booking</td><td><code>test_tester_booking_appears_in_audit_report</code></td></tr>
+<tr><td>Admin&#x27;s report shows every user&#x27;s events; the tester&#x27;s report only his own</td><td><code>test_admin_sees_all_tester_sees_own</code></td></tr>
+<tr><td>The Audit Report lists events newest first</td><td><code>test_report_is_sorted_newest_first</code></td></tr>
+</tbody></table>
 </details>
 <!-- test-catalog:end -->
   </section>
@@ -583,6 +632,7 @@ Report with the Restore button: http://127.0.0.1:8765/</pre>
         <tr><td class="id">BR-9</td><td>Only a device that was never checked out or booked can be deleted; otherwise retire it</td><td><code>409 DEVICE_HAS_HISTORY</code></td></tr>
         <tr><td class="id">BR-10</td><td>Only an admin can add, delete or retire a device. Testers can edit and mark broken / fixed</td><td><code>403 ADMIN_ONLY</code></td></tr>
         <tr><td class="id">BR-11</td><td>Download CSV: the admin gets every device; a tester only the devices he holds or has booked. Cells that could run as Excel formulas are escaped</td><td>rows filtered by role</td></tr>
+        <tr><td class="id">BR-12</td><td>Audit Report: the admin sees every user's events, a tester only his own. Dates must be valid, To not before From, no future dates, at most 366 days</td><td><code>422 INVALID_DATE_RANGE</code></td></tr>
         <tr><td class="id">FR-4</td><td>During someone's booked slot the device is <b>Booked</b> and only they can check it out</td><td><code>409 DEVICE_BOOKED</code></td></tr>
       </tbody>
     </table>
@@ -606,7 +656,7 @@ Report with the Restore button: http://127.0.0.1:8765/</pre>
 
   <section id="cicd">
     <h2>CI/CD pipeline</h2>
-    <p class="section-lead">Every push to <code>main</code> starts a GitHub Actions run on a clean machine: lint, all 256 tests against
+    <p class="section-lead">Every push to <code>main</code> starts a GitHub Actions run on a clean machine: lint, all 294 tests against
       a freshly started app, then the reports. The site you are reading is published by that pipeline, and only when every test passed.
       <a href="https://github.com/Shemesh-Hezi/qa-device-lab/actions/workflows/ci.yml"><img alt="CI status"
       src="https://github.com/Shemesh-Hezi/qa-device-lab/actions/workflows/ci.yml/badge.svg" style="vertical-align:middle;margin-left:6px"></a></p>
@@ -615,7 +665,7 @@ Report with the Restore button: http://127.0.0.1:8765/</pre>
       <div class="st"><b>Push</b><span>to main, a pull request, or "Run workflow" by hand</span></div>
       <div class="st"><b>Lint</b><span><code>ruff check .</code> &ndash; style or import errors stop the run</span></div>
       <div class="st"><b>Start the app</b><span>uvicorn on the runner, fresh SQLite database, waits for <code>/health</code></span></div>
-      <div class="st gate"><b>256 tests</b><span>196 unit &middot; 28 BE over HTTP &middot; 32 UI in Chromium. Any failure = red run</span></div>
+      <div class="st gate"><b>294 tests</b><span>221 unit &middot; 34 BE over HTTP &middot; 39 UI in Chromium. Any failure = red run</span></div>
       <div class="st"><b>Reports</b><span>Allure with history, BE + UI report, coverage, test catalog</span></div>
       <div class="st"><b>Publish site</b><span>GitHub Pages, only if all tests passed</span></div>
     </div>
@@ -659,7 +709,7 @@ Report with the Restore button: http://127.0.0.1:8765/</pre>
     <h2>Reports</h2>
     <p class="section-lead">Generated from real test runs.</p>
     <div class="reports">
-      <a class="report" href="allure/index.html"><b>Allure reports: run history</b><span>Every recent run of all 256 tests (unit, BE, UI), newest marked Latest. Each opens an interactive Allure report: grouped by feature, BR tags, pass / fail criteria and actual result per test, run details, trends.</span><span class="go">Open run history →</span></a>
+      <a class="report" href="allure/index.html"><b>Allure reports: run history</b><span>Every recent run of all 294 tests (unit, BE, UI), newest marked Latest. Each opens an interactive Allure report: grouped by feature, BR tags, pass / fail criteria and actual result per test, run details, trends.</span><span class="go">Open run history →</span></a>
       <a class="report" href="report/live.html"><b>Live run: UI + REST API</b><span>The 60 Playwright and live API tests: summary per suite, then expected / actual / comment for each test.</span><span class="go">Open report →</span></a>
       <a class="report" href="coverage/index.html"><b>Coverage report</b><span>92% overall, line by line for every module.</span><span class="go">Open coverage →</span></a>
       <a class="report" href="https://github.com/Shemesh-Hezi/qa-device-lab/blob/main/docs/traceability.md"><b>Traceability matrix</b><span>Each requirement and rule mapped to the tests that cover it.</span><span class="go">Open matrix →</span></a>
@@ -673,7 +723,7 @@ Report with the Restore button: http://127.0.0.1:8765/</pre>
       <span class="chip">Pydantic v2</span><span class="chip">Jinja2</span><span class="chip">pytest</span><span class="chip">freezegun</span>
       <span class="chip">Playwright</span><span class="chip">httpx</span><span class="chip">Allure Report 3</span><span class="chip">pytest-cov</span><span class="chip">ruff</span><span class="chip">GitHub Actions</span>
     </div>
-    <p class="section-lead" style="margin-top:22px"><b>Next (Phase 2):</b> JWT login, audit history and Docker.</p>
+    <p class="section-lead" style="margin-top:22px"><b>Next (Phase 2):</b> JWT login and Docker.</p>
   </section>
 </main>
 

@@ -38,9 +38,9 @@ def list_devices(
 
 
 @router.post("", response_model=DeviceOut, status_code=201)
-def create_device(body: DeviceCreate, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
+def create_device(body: DeviceCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     """Add a device. Admin only (BR-10)."""
-    return device_service.to_out(db, device_service.create(db, body))
+    return device_service.to_out(db, device_service.create(db, body, admin))
 
 
 @router.get("/export.csv", response_class=Response,
@@ -60,15 +60,16 @@ def get_device(device_id: int, db: Session = Depends(get_db)):
 
 
 @router.patch("/{device_id}", response_model=DeviceOut)
-def update_device(device_id: int, body: DeviceUpdate, db: Session = Depends(get_db)):
-    return device_service.to_out(db, device_service.update(db, device_id, body))
+def update_device(device_id: int, body: DeviceUpdate, db: Session = Depends(get_db),
+                  user: User = Depends(get_current_user)):
+    return device_service.to_out(db, device_service.update(db, device_id, body, user))
 
 
 @router.delete("/{device_id}")
-def delete_device(device_id: int, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
+def delete_device(device_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     """Delete a device that was never used (BR-9). Admin only (BR-10).
     A device with history returns 409: retire it instead."""
-    return {"deleted": True, "id": device_service.delete(db, device_id)}
+    return {"deleted": True, "id": device_service.delete(db, device_id, admin)}
 
 
 @router.post("/{device_id}/status", response_model=DeviceOut)
